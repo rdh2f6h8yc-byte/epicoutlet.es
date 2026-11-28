@@ -335,20 +335,17 @@ function tarjetaSync() {
   </div>`;
 }
 async function comprobarAhora() {
-  const b = $('#syncYa'); if (b) { b.disabled = true; b.textContent = 'Comprobando…'; }
+  const b = $('#syncYa'); if (b) { b.disabled = true; b.textContent = 'Lanzando…'; }
   try {
     const r = await fetch('/api/sincronizar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || r.status);
-    for (let k = 0; k < 40; k++) {
-      const { data } = await sb.from('ajustes').select('valor').eq('clave', 'sync').maybeSingle();
-      SYNC = data && data.valor || null;
-      if (SYNC && !SYNC.enCurso) break;
-      if (b) b.textContent = `Comprobando… ${SYNC && SYNC.ronda ? SYNC.ronda.revisados : ''}`;
-      await new Promise(x => setTimeout(x, 5000));
-    }
-    syncAbierto = true; await cargar(); if (vista === 'lista' && !ed) pintar();
-  } catch (e) { alert('No se ha podido comprobar: ' + e.message); if (b) { b.disabled = false; b.textContent = 'Comprobar ahora'; } }
+    if (r.status === 401) throw new Error('Vuelve a entrar en el panel');
+    // La revisión sigue sola en el servidor: no hace falta tener la app abierta
+    SYNC = { ...(SYNC || {}), enCurso: new Date().toISOString() };
+    if (b) b.textContent = 'En marcha';
+    alert(j.yaEnCurso ? 'Ya hay una revisión en marcha. Puedes cerrar la app: te llegará una notificación al terminar.' : 'Revisión lanzada. Sigue sola en el servidor (tarda unos minutos): puedes cerrar la app. Te llegará una notificación al terminar.');
+    if (vista === 'lista' && !ed) pintar();
+  } catch (e) { alert('No se ha podido lanzar: ' + e.message); if (b) { b.disabled = false; b.textContent = 'Comprobar ahora'; } }
 }
 
 function pintarLista() {

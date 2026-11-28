@@ -166,7 +166,7 @@ module.exports = async (req, res) => {
   S.ocultados = S.ocultados || {};
   if (!continuar) {
     if (S.enCurso && Date.now() - new Date(S.enCurso).getTime() < 10 * 60000) return res.status(200).json({ ok: true, yaEnCurso: true });
-    S = { ...S, enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], vuelven: [], precios: [], perdidas: [], pendientes: [] } };
+    S = { ...S, manual: quien === 'admin', enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], vuelven: [], precios: [], perdidas: [], pendientes: [] } };
   }
   const guardar = () => db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) });
 
@@ -244,6 +244,7 @@ module.exports = async (req, res) => {
   try {
     await conTiempo(`${BASE}/api/sincronizar?fase=importar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 2500);
   } catch (e) {}
-  if (partes.length) await avisar({ titulo: '🔄 Stock de proveedores revisado', cuerpo: partes.join(' · ') + '. Toca para ver el detalle.', url: '/admin#sync', etiqueta: 'sync' }).catch(() => {});
+  if (partes.length || S.manual) await avisar({ titulo: '🔄 Stock de proveedores revisado', cuerpo: (partes.length ? partes.join(' · ') : `${R.revisados} productos revisados, sin cambios`) + '. Toca para ver el detalle.', url: '/admin#sync', etiqueta: 'sync' }).catch(() => {});
+  if (S.manual) { delete S.manual; await guardar().catch(() => {}); }
   return res.status(200).json({ ok: true, terminado: true, ...S.ultima });
 };
