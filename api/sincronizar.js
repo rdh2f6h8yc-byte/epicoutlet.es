@@ -5,7 +5,10 @@
 // Lo lanza el cron de Vercel (vercel.json) cada mañana, o el administrador con «Comprobar ahora».
 // Trabaja por tandas: si no le da tiempo, se vuelve a llamar a sí mismo para seguir.
 const crypto = require('crypto');
-const { db, claveSupabase, todas } = require('./_srv.js');
+const { db, claveSupabase, todas, CFG } = require('./_srv.js');
+// Para seguir por tandas se llama a sí misma por el dominio público: la dirección interna de Vercel
+// (xxx.vercel.app) está protegida y rechaza la llamada, y la revisión se quedaba a medias.
+const BASE = (CFG.sitioUrl || 'https://www.epicoutlet.es').replace(/\/$/, '');
 const { UA, esAdmin, extraerHTML, shopifyBase, desdeShopify, estadoDe } = require('./_util.js');
 const { avisar } = require('./_avisos.js');
 
@@ -208,8 +211,7 @@ module.exports = async (req, res) => {
 
   if (i < lista.length) {
     await guardar();
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    try { await conTiempo(`https://${host}/api/sincronizar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 1500); } catch (e) {}
+    try { await conTiempo(`${BASE}/api/sincronizar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 2500); } catch (e) {}
     return res.status(202).json({ ok: true, sigue: true, revisados: R.revisados, total: lista.length });
   }
 
@@ -240,8 +242,7 @@ module.exports = async (req, res) => {
   if (R.vuelven.length) partes.push(`${R.vuelven.length} vuelve${R.vuelven.length > 1 ? 'n' : ''} a estar a la venta`);
   // Después, la importación automática de novedades (en otra llamada, con su propio tiempo)
   try {
-    const host = req.headers['x-forwarded-host'] || req.headers.host;
-    await conTiempo(`https://${host}/api/sincronizar?fase=importar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 1500);
+    await conTiempo(`${BASE}/api/sincronizar?fase=importar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 2500);
   } catch (e) {}
   if (partes.length) await avisar({ titulo: '🔄 Stock de proveedores revisado', cuerpo: partes.join(' · ') + '. Toca para ver el detalle.', url: '/admin#sync', etiqueta: 'sync' }).catch(() => {});
   return res.status(200).json({ ok: true, terminado: true, ...S.ultima });
