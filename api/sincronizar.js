@@ -12,7 +12,8 @@ const BASE = (CFG.sitioUrl || 'https://www.epicoutlet.es').replace(/\/$/, '');
 const { UA, esAdmin, extraerHTML, shopifyBase, desdeShopify, estadoDe } = require('./_util.js');
 const { avisar } = require('./_avisos.js');
 
-const PRESUPUESTO_MS = 40000, PARALELO = 3;
+// Vercel corta cada llamada a los 60 s: se trabaja 30 s por tanda y se guarda el avance a menudo
+const PRESUPUESTO_MS = 30000, PARALELO = 3, PARADO_MS = 2 * 60000;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const claveInterna = () => crypto.createHmac('sha256', String(claveSupabase() || 'x')).update('eo-sync').digest('hex');
 
@@ -25,7 +26,7 @@ async function permitido(req) {
   return null;
 }
 
-async function conTiempo(url, opt = {}, ms = 12000) {
+async function conTiempo(url, opt = {}, ms = 8000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try { return await fetch(url, { ...opt, signal: ctl.signal, redirect: 'follow' }); } finally { clearTimeout(t); }
 }
@@ -46,9 +47,9 @@ function baseDe(origen) {
 // Lee disponibilidad y precio del proveedor. Devuelve { disponible, precio }, o null si no se ha podido saber
 // (bloqueo, demasiadas peticiones, error del servidor…): en ese caso no se toca nada.
 async function pedirJS(url) {
-  for (let intento = 0; intento < 3; intento++) {
+  for (let intento = 0; intento < 2; intento++) {
     const r = await conTiempo(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
-    if (r.status === 429 || r.status >= 500) { await espera(1500 * (intento + 1)); continue; }
+    if (r.status === 429 || r.status >= 500) { await espera(1200); continue; }
     return r;
   }
   return null;
@@ -164,11 +165,15 @@ module.exports = async (req, res) => {
   const fila = await db('ajustes?clave=eq.sync&select=valor').catch(() => []);
   let S = (fila && fila[0] && fila[0].valor) || {};
   S.ocultados = S.ocultados || {};
+  let reanudada = false;
   if (!continuar) {
-    if (S.enCurso && Date.now() - new Date(S.enCurso).getTime() < 10 * 60000) return res.status(200).json({ ok: true, yaEnCurso: true });
-    S = { ...S, manual: quien === 'admin', enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], vuelven: [], precios: [], perdidas: [], pendientes: [] } };
+    const latido = S.latido || S.enCurso;
+    if (S.enCurso && latido && Date.now() - new Date(latido).getTime() < PARADO_MS) return res.status(200).json({ ok: true, yaEnCurso: true });
+    if (S.enCurso && S.ronda && S.cursor) { reanudada = true; S.manual = S.manual || quien === 'admin'; }   // se quedó a medias: sigue donde iba
+    else S = { ...S, manual: quien === 'admin', enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], vuelven: [], precios: [], perdidas: [], pendientes: [] } };
   }
-  const guardar = () => db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) });
+  const guardar = () => { S.latido = new Date().toISOString(); return db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) }); };
+  await guardar().catch(() => {});
 
   const lista = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos(id,nombre,precio,stock,publicado)&order=producto_id');
   const R = S.ronda;
@@ -203,9 +208,11 @@ module.exports = async (req, res) => {
     if (oculto) delete S.ocultados[p.id];
   }
 
+  let tandas = 0;
   while (i < lista.length && Date.now() - inicio < PRESUPUESTO_MS) {
     await Promise.all(lista.slice(i, i + PARALELO).map(x => revisar(x).catch(() => { R.sinLeer++; })));
     i += PARALELO;
+    if (++tandas % 6 === 0) { S.cursor = i; await guardar().catch(() => {}); }   // si Vercel corta, no se pierde el avance
   }
   S.cursor = i;
 
@@ -232,7 +239,7 @@ module.exports = async (req, res) => {
     }
   }
   S.ultima = { fecha: new Date().toISOString(), total: lista.length, ...R };
-  delete S.enCurso; delete S.ronda; delete S.cursor;
+  delete S.enCurso; delete S.ronda; delete S.cursor; delete S.latido;
   await guardar();
   const partes = [];
   if (R.frenado) partes.push(`⚠️ ${R.sinOcultar} productos parecían agotados y ${R.sinLeer} no se han podido leer: puede que el proveedor esté bloqueando la revisión. No se ha ocultado nada`);

@@ -318,13 +318,13 @@ function pintar() {
 
 /* ---------- Lista de productos ---------- */
 function tarjetaSync() {
-  const u = SYNC && SYNC.ultima, enCurso = SYNC && SYNC.enCurso && Date.now() - new Date(SYNC.enCurso).getTime() < 10 * 60000;
+  const u = SYNC && SYNC.ultima, enCurso = SYNC && SYNC.enCurso && Date.now() - new Date(SYNC.latido || SYNC.enCurso).getTime() < 2 * 60000;
   const n = u ? u.agotados.length + u.perdidas.length + u.precios.length + u.vuelven.length : 0;
   const linea = (t, arr, f) => arr && arr.length ? `<div style="margin-top:10px"><strong style="font-size:14px">${t}</strong>${arr.slice(0, 40).map(x => `<div class="small" style="padding:3px 0">• ${esc(x.nombre)}${f ? ' — ' + f(x) : ''}</div>`).join('')}${arr.length > 40 ? `<div class="small">y ${arr.length - 40} más</div>` : ''}</div>` : '';
   return `<div class="card" style="padding:14px 18px;margin-bottom:14px" id="syncCard">
     <div class="row" style="justify-content:space-between;gap:10px">
       <div style="flex:1 1 220px"><strong>🔄 Stock y precios del proveedor</strong>
-        <div class="small">${!enCurso && SYNC && SYNC.ronda && SYNC.enCurso ? `<span style="color:var(--err)">La última revisión (${fecha(SYNC.enCurso)}) se quedó a medias tras ${SYNC.ronda.revisados} productos. Pulsa «Comprobar ahora».</span><br>` : ''}${enCurso ? 'Comprobando ahora… tarda unos minutos.' : u ? `Última revisión: ${fecha(u.fecha)} · ${u.revisados} productos · ${n ? `<a href="#" id="syncVer" style="font-weight:700">${n} cambio${n > 1 ? 's' : ''}</a>` : 'sin cambios'}${u.sinLeer ? ` · ${u.sinLeer} sin poder leer` : ''}` : 'Se revisa sola cada mañana a las 6:00. Los agotados se ocultan y vuelven solos cuando hay stock.'}</div></div>
+        <div class="small">${!enCurso && SYNC && SYNC.ronda && SYNC.enCurso ? `<span style="color:var(--err)">La última revisión (${fecha(SYNC.enCurso)}) se quedó a medias tras ${SYNC.ronda.revisados} productos. Pulsa «Comprobar ahora» y seguirá donde se quedó.</span><br>` : ''}${enCurso ? 'Comprobando ahora… tarda unos minutos.' : u ? `Última revisión: ${fecha(u.fecha)} · ${u.revisados} productos · ${n ? `<a href="#" id="syncVer" style="font-weight:700">${n} cambio${n > 1 ? 's' : ''}</a>` : 'sin cambios'}${u.sinLeer ? ` · ${u.sinLeer} sin poder leer` : ''}` : 'Se revisa sola cada mañana a las 6:00. Los agotados se ocultan y vuelven solos cuando hay stock.'}</div></div>
       <button class="btn b-line" id="syncYa" style="min-height:40px;font-size:14px" ${enCurso ? 'disabled' : ''}>Comprobar ahora</button>
     </div>
     ${u && u.frenado ? `<div class="msg err" style="margin-top:10px">⚠️ En la última revisión salían ${u.sinOcultar} productos agotados de golpe${u.sinLeer ? ` y ${u.sinLeer} no se pudieron leer` : ''}. Parece un bloqueo o un cambio en la web del proveedor, así que <strong>no se ha ocultado nada</strong>. Se volverá a intentar mañana.</div>` : ''}
