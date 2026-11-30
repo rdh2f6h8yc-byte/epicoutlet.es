@@ -2,7 +2,33 @@
 // Los precios y el stock se leen siempre de la base de datos, nunca del navegador.
 const { db, stripe, leerEnvio, pagosActivos, redondo, usuario, validarCupon } = require('./_srv.js');
 const { esAdmin } = require('./_util.js');
+const { leerProveedor } = require('./_proveedor.js');
 const CUPON_PRUEBA = 'PRUEBA'; // todo gratis, solo con la sesión del panel abierta
+
+async function agotadosEnProveedor(lineas, prods) {
+  try {
+    const ids = lineas.map(l => l.producto_id).join(',');
+    const priv = await db(`productos_privado?producto_id=in.(${ids})&origen_url=not.is.null&select=producto_id,origen_url`);
+    const tope = new Promise(r => setTimeout(() => r('tiempo'), 5000));
+    const res = await Promise.all(priv.map(x => Promise.race([leerProveedor(x.origen_url).catch(() => null), tope])
+      .then(info => ({ x, info: info === 'tiempo' ? null : info }))));
+    const agotados = [];
+    for (const { x, info } of res) {
+      if (!info || info.disponible) continue;          // sin respuesta o disponible → se vende
+      const l = lineas.find(l => l.producto_id === x.producto_id); if (!l) continue;
+      agotados.push(l);
+      // se oculta de la tienda y se apunta para que la revisión diaria lo recupere si vuelve a haber
+      const antes = (prods.find(p => p.id === x.producto_id) || {}).stock || 1;
+      await db(`productos?id=eq.${x.producto_id}`, { method: 'PATCH', body: JSON.stringify({ stock: 0 }) })
+        .then(async () => {
+          const [aj] = await db('ajustes?clave=eq.sync&select=valor'); const S = (aj && aj.valor) || {};
+          S.ocultados = S.ocultados || {}; S.ocultados[x.producto_id] = S.ocultados[x.producto_id] || antes;
+          await db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) });
+        }).catch(() => {});
+    }
+    return agotados;
+  } catch (e) { return []; }
+}
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -34,6 +60,15 @@ module.exports = async (req, res) => {
       lineas.push({ producto_id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), cantidad: it.qty, imagen: (p.imagenes || [])[0] || null });
     }
     if (problemas.length) return res.status(409).json({ error: 'Algún producto se ha agotado o no queda esa cantidad. Hemos actualizado tu carrito.', problemas });
+
+    // Comprobación en directo en el proveedor antes de cobrar (la revisión diaria no ve lo que se agota durante el día).
+    // Si el proveedor no contesta a tiempo, se deja comprar: no se pierde una venta por un fallo suyo.
+    if (!prueba) {
+      const agotados = await agotadosEnProveedor(lineas, prods);
+      if (agotados.length) {
+        return res.status(409).json({ error: 'Lo sentimos, algún producto se acaba de agotar. Lo hemos quitado de tu carrito.', problemas: agotados.map(p => ({ id: p.slug, stock: 0 })) });
+      }
+    }
 
     if (prueba) lineas.forEach(l => { l.precio = 0; });
     const subtotal = redondo(lineas.reduce((a, l) => a + l.precio * l.cantidad, 0));
