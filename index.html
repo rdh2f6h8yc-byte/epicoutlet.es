@@ -159,6 +159,14 @@ button.link{background:none;border:0;padding:0;color:inherit;cursor:pointer}
 .sgrid h3{font-family:Inter,sans-serif;font-size:18px;letter-spacing:0}
 .sgrid p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
 
+.xmas{background:linear-gradient(135deg,#0F3D2E,#174F3B);color:#fff;border-radius:28px;padding:30px 30px 28px;margin:24px 0 8px}
+.xmas-top{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.xmas h2{color:#fff;font-size:clamp(26px,3.2vw,38px);letter-spacing:-.02em;margin:10px 0 8px}
+.xmas-lim{margin:0;font-size:18px;font-weight:600;color:#FFE08A}
+.xmas-sub{margin:4px 0 0;font-size:14px;color:rgba(255,255,255,.8)}
+.xmas .card{color:var(--ink)}
+.xmas-av{display:flex;gap:8px;align-items:flex-start;background:#EAF5EE;color:#0F3D2E;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.4}
+.xmas-av.fuera{background:#FFF4E5;color:#7A4A00}
 .promo{background:var(--brand);border-radius:28px;padding:48px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
 .promo h2{font-size:44px;line-height:1.05}
 .promo p{margin:12px 0 0;font-size:18px}
@@ -362,7 +370,8 @@ footer.site{background:var(--ink);color:#C9C9CF;padding:56px 0 32px}
 @media (max-width:760px){
   .wrap{padding:0 16px}
   .topbar{font-size:12px;gap:14px}
-  .topbar span:nth-child(1){display:none}
+  .topbar span:nth-child(2){display:none}
+  .topbar span#tbXmas:not([hidden])~span{display:none}
   .hrow{flex-wrap:wrap;gap:12px;padding:12px 0}
   .logo{font-size:24px;flex:1}
   .logo-ic{width:30px;height:30px;margin-right:8px}
@@ -401,6 +410,7 @@ footer.site{background:var(--ink);color:#C9C9CF;padding:56px 0 32px}
   .cbody .btn svg{display:none}
   .sgrid{grid-template-columns:minmax(0,1fr)}
   .states{padding:44px 0}
+  .xmas{padding:22px 16px 18px;border-radius:22px;margin-top:16px}.xmas-lim{font-size:16px}.xmas-top .btn{width:100%}
   .promo{padding:30px 24px}.promo h2{font-size:32px}
   .news{padding:28px 22px}
   .layout{flex-direction:column}
@@ -438,6 +448,7 @@ footer.site{background:var(--ink);color:#C9C9CF;padding:56px 0 32px}
 <body>
 
 <div class="topbar">
+  <span id="tbXmas" class="hl" hidden></span>
   <span>Envío a toda España · Entrega en 1–3 días laborables</span>
   <span class="hl">Devolución en 14 días</span>
   <span>Pago 100 % seguro</span>
@@ -710,6 +721,51 @@ function estadoDrop(ahora = Date.now()) {
   return { activo: false, inicio };
 }
 
+/* Navidad: fecha límite de envío y regalos tech */
+const NAVIDAD = {
+  limite: Date.parse('2026-12-19T23:59:59+01:00'),   // último día para que llegue antes de Navidad
+  fin:    Date.parse('2026-12-25T00:00:00+01:00'),   // a partir de aquí la sección desaparece
+  texto:  'Pide antes del 19/12 y llega antes de Navidad'
+};
+function enNavidad() { return Date.now() < NAVIDAD.fin; }
+function aTiempoNavidad() { return Date.now() <= NAVIDAD.limite; }
+function diasParaLimite() { return Math.max(0, Math.ceil((NAVIDAD.limite - Date.now()) / 864e5)); }
+const REGALO_SI = /auricular|cascos|headset|altavoz|barra de sonido|smartwatch|reloj inteligente|tablet|ipad|consola|nintendo|playstation|\bps5\b|xbox|mando|gamepad|rat[oó]n|teclado|webcam|c[aá]mara|gopro|\bdron|port[aá]til|macbook|chromebook|monitor|silla gaming|micr[oó]fono|kindle|power ?bank|bater[ií]a externa|cargador inal|proyector|smart ?tv|airpods|iphone|m[oó]vil|smartphone|patinete|gafas vr|chromecast|fire tv/i;
+const REGALO_NO = /cable|adaptador|separador|procesador|memoria ram|ddr\d|placa base|fuente de alimentaci|disipador|ventilador|pasta t[eé]rmica|repuesto|recambio|tornillo|bisagra|picotazo|golpead|ara[ñn]azo|p[ií]xel en pantalla|sin teclado|sin s ?pen|bater[ií]a \d+ ?%?|teclado (?:portugu|ingl|franc|alem|ital)|layout uk|us intl|qwerty portugu|malet[ií]n|mochila|funda|bolsa|tote bag|base de refrigeraci|soporte|router|\bperros?\b|\bgatos?\b|mascota|arenero|juguete|for business/i;
+function esRegaloTech(p) {
+  if (p.cat !== 'tecnologia' && p.cat !== 'navidad') return false;
+  const n = p.rawName || p.name;
+  return REGALO_SI.test(n) && !REGALO_NO.test(n) && p.price >= 10 && p.price <= 1500;
+}
+function regalosTech() {
+  return PRODUCTS.filter(esRegaloTech).sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || pct(b) - pct(a));
+}
+function avisoNavidad(extra = '') {
+  if (!enNavidad()) return '';
+  return aTiempoNavidad()
+    ? `<div class="xmas-av" ${extra}>🎄 <span><strong>${NAVIDAD.texto}.</strong> ${diasParaLimite() <= 1 ? '¡Hoy es el último día!' : `Quedan ${diasParaLimite()} días.`}</span></div>`
+    : `<div class="xmas-av fuera" ${extra}>🎁 <span>Los pedidos de hoy ya no llegan antes de Navidad. ¡Perfectos para Reyes!</span></div>`;
+}
+function bloqueRegalos() {
+  if (!enNavidad()) return '';
+  const lista = regalosTech().slice(0, 8);
+  if (!lista.length) return '';
+  const fecha = new Date(NAVIDAD.limite).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+  return `<section class="xmas" aria-labelledby="xmasT">
+      <div class="xmas-top">
+        <div>
+          <span class="pill" style="background:rgba(255,255,255,.14);color:#fff">Regalos de Navidad</span>
+          <h2 id="xmasT">Regalos tech a precio de outlet</h2>
+          ${aTiempoNavidad()
+            ? `<p class="xmas-lim">📦 Pide antes del <strong>${fecha}</strong> y llega antes de Navidad</p><p class="xmas-sub">${diasParaLimite() <= 1 ? '¡Hoy es el último día para que llegue a tiempo!' : `Te quedan <strong>${diasParaLimite()} días</strong> · Envío en 1–3 días laborables a toda España`}</p>`
+            : `<p class="xmas-lim">🎁 Ya no llega antes de Navidad, pero sí para Reyes</p><p class="xmas-sub">Envío en 1–3 días laborables a toda España</p>`}
+        </div>
+        <a href="/coleccion/regalos-tech" class="btn" style="background:#fff;color:var(--ink)">Ver todos los regalos</a>
+      </div>
+      <div class="grid">${lista.map(card).join('')}</div>
+    </section>`;
+}
+
 function pageHome() {
   const f = PRODUCTS.find(p => p.top && pct(p) > 0) || PRODUCTS[0];
   const filters = [['todo', 'Todo'], ...catsVisibles().slice(0, 6).map(([k, c]) => [k, c.name])];
@@ -718,6 +774,7 @@ function pageHome() {
   const tops = base.filter(p => homeFilter === 'todo' || p.cat === homeFilter);
   return `
   <div class="wrap">
+    ${bloqueRegalos()}
     <section class="blk" style="padding-top:24px;padding-bottom:28px">
       <div class="shead">
         <div><h2>${hayTop ? 'Top ventas' : 'Últimas novedades'}</h2><p>${hayTop ? 'Lo que más se está llevando la gente.' : 'Lo último que ha llegado a la tienda.'}</p></div>
@@ -821,12 +878,13 @@ function catList(key) {
   if (key === 'novedades') list = list.filter(p => p.isNew);
   else if (key === 'top') list = list.filter(p => p.top);
   else if (key === 'liquidaciones') list = list.filter(p => p.cond === 'Liquidación');
+  else if (key === 'regalos-tech') list = regalosTech();
   else if (CATS[key]) list = list.filter(p => p.cat === key);
   if (catState.q) { const q = catState.q.toLowerCase(); list = list.filter(p => p.name.toLowerCase().includes(q)); }
   return list;
 }
 function catTitle(key) {
-  return { novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', todo: 'Todos los productos', buscar: `Resultados para “${catState.q}”` }[key] || CATS[key]?.name || 'Productos';
+  return { novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', 'regalos-tech': 'Regalos tech de Navidad', todo: 'Todos los productos', buscar: `Resultados para “${catState.q}”` }[key] || CATS[key]?.name || 'Productos';
 }
 function pageCat(key) {
   const base = catList(key);
@@ -892,6 +950,7 @@ function pageProduct(id) {
             <button data-q="-1" aria-label="Quitar uno">−</button><span aria-live="polite">${prodState.qty}</span><button data-q="1" aria-label="Añadir uno">+</button>
           </div>
           <button class="btn btn-brand" data-addp="${p.id}">Añadir al carrito</button>
+          ${avisoNavidad('style="margin-top:12px"')}
         </div>
         <button class="btn btn-dark btn-block" data-buynow="${p.id}" style="min-height:56px">Comprar ahora</button>
         <div class="perks">
@@ -1613,6 +1672,7 @@ async function cargarProductos() {
 $('#year').textContent = new Date().getFullYear();
 if (!$('#app').innerHTML.trim()) $('#app').innerHTML = '<div class="wrap" style="padding:80px 24px;text-align:center;color:var(--muted)">Cargando productos…</div>';
 iniciarCookies();
+(() => { const t = $('#tbXmas'); if (t && enNavidad()) { t.textContent = aTiempoNavidad() ? '🎄 ' + NAVIDAD.texto : '🎁 Pide ya para Reyes'; t.hidden = false; } })();
 cargarProductos().then(() => render());
 </script>
 </body>
