@@ -227,6 +227,10 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 
 /* ---------- Arranque ---------- */
 async function iniciar() {
+  try {   // vuelta desde AliExpress tras «Conectar AliExpress»
+    const q = new URLSearchParams(location.search);
+    if (q.get('code') && q.get('state') === 'aliexpress') { sessionStorage.setItem('eo_ae_code', q.get('code')); history.replaceState(null, '', location.pathname); }
+  } catch (e) {}
   if (!CFG.supabaseUrl || !CFG.supabaseKey || !window.supabase) {
     $('#app').innerHTML = `<div class="card stack"><h2>Falta conectar Supabase</h2><p class="muted">Rellena <code>config.js</code> con la dirección y la clave pública de tu proyecto de Supabase y vuelve a subirlo a GitHub.</p></div>`;
     return;
@@ -267,6 +271,17 @@ async function entrar() {
   if (PEDIDOS.some(p => p.estado === 'pagado')) vista = 'pedidos';
   const pend = sessionStorage.getItem('eo_pend'), err = sessionStorage.getItem('eo_err'), lista = sessionStorage.getItem('eo_lista'), pedAv = sessionStorage.getItem('eo_pedido');
   if (sessionStorage.getItem('eo_sync')) { sessionStorage.removeItem('eo_sync'); syncAbierto = true; vista = 'lista'; }
+  const aeCode = sessionStorage.getItem('eo_ae_code');
+  if (aeCode) {
+    sessionStorage.removeItem('eo_ae_code'); vista = 'importar'; pintar();
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=token', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: aeCode }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se ha podido conectar');
+      AE_EST = null; pintar(); toast('✅ AliExpress conectado');
+    } catch (e) { AE_EST = { error: e.message }; pintar(); }
+    return;
+  }
   if (pedAv) { sessionStorage.removeItem('eo_pedido'); if (PEDIDOS.some(p => p.id === pedAv)) { vista = 'pedidos'; pedidoAbierto = pedAv; return pintar(); } }
   if (pend) { sessionStorage.removeItem('eo_pend'); await abrirDelAtajo(JSON.parse(pend)); }
   else if (lista) { sessionStorage.removeItem('eo_lista'); await abrirEnlace(lista); }
@@ -398,6 +413,34 @@ function pintarLista() {
 }
 
 /* ---------- Importar ---------- */
+/* ---------- AliExpress (API oficial de dropshipping) ---------- */
+let AE_EST = null;
+async function pintarAE() {
+  const c = $('#aeCard'); if (!c) return;
+  if (!AE_EST || (!AE_EST.error && AE_EST.conectado === undefined)) {
+    try { const r = await fetch('/api/admin?a=aliexpress&op=estado', { headers: { Authorization: 'Bearer ' + session.access_token } }); AE_EST = await r.json(); }
+    catch (e) { AE_EST = { error: 'No se ha podido comprobar la conexión.' }; }
+  }
+  const s = AE_EST, c2 = $('#aeCard'); if (!c2) return;
+  const fechaCad = s.expira ? new Date(s.expira).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
+  c2.innerHTML = `<h2 style="font-size:19px">AliExpress</h2>
+    ${s.error ? `<div class="msg err">${esc(s.error)}</div>` : ''}
+    ${s.configurado === false ? `<div class="msg err">Faltan las claves de la app en Vercel (<code>ALIEXPRESS_APP_KEY</code> y <code>ALIEXPRESS_APP_SECRET</code>). Añádelas y vuelve a desplegar.</div>`
+      : s.conectado ? `<div class="msg ok">✅ Conectado${s.cuenta ? ` con <strong>${esc(s.cuenta)}</strong>` : ''}. Pega arriba el enlace de un producto de AliExpress y lo leo con la API oficial: precio en euros con envío a España, fotos y stock. Si tiene variante con envío desde España, elijo esa.</div>
+         <div class="small muted">El permiso se renueva solo${fechaCad ? ` (ahora vale hasta el ${fechaCad})` : ''}.</div>`
+      : `<p class="muted" style="margin:0">${s.caducado ? 'El permiso ha caducado. ' : ''}Conecta tu cuenta de AliExpress (la del Dropshipping Center) para importar productos con la API oficial.</p>`}
+    ${s.configurado !== false ? `<button class="btn ${s.conectado ? 'b-line' : 'b-dark'}" id="aeCon" type="button">${s.conectado ? 'Volver a conectar' : 'Conectar AliExpress'}</button>` : ''}`;
+  const b = $('#aeCon');
+  if (b) b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Abriendo AliExpress…';
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=url', { headers: { Authorization: 'Bearer ' + session.access_token } });
+      const d = await r.json(); if (!r.ok || !d.url) throw new Error(d.error || 'No se ha podido abrir AliExpress');
+      location.href = d.url;
+    } catch (e) { AE_EST = { ...AE_EST, error: e.message }; pintarAE(); }
+  };
+}
+
 function pintarImportar() {
   $('#app').innerHTML = `
     <div class="card stack">
@@ -405,16 +448,18 @@ function pintarImportar() {
       <p class="muted" style="margin:0">Pega el enlace de <strong>un producto</strong> o de <strong>una categoría entera</strong>. Leo el nombre, las fotos, el precio y la descripción con tu margen ya aplicado.</p>
       <form id="leer" class="stack">
         ${LOTE ? `<div class="msg info">Tienes una lista abierta: <a href="#" id="volverLote" style="font-weight:700">${esc(LOTE.titulo)} (${LOTE.productos.length} productos)</a></div>` : ''}
-        <label class="f">Enlace del producto o de la categoría<input class="in" name="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="proveedor.com/collections/..." required></label>
+        <label class="f">Enlace del producto o de la categoría<input class="in" name="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="es.aliexpress.com/item/... o proveedor.com/..." required></label>
         <button class="btn b-dark" type="submit">Leer enlace</button>
       </form>
       <div id="leerMsg"></div>
     </div>
+    <div class="card stack" id="aeCard"><h2 style="font-size:19px">AliExpress</h2><div class="small muted">Comprobando la conexión…</div></div>
     <div class="card stack">
       <h2 style="font-size:19px">¿El proveedor pide iniciar sesión para ver precios?</h2>
       <p class="muted" style="margin:0">Usa el <a href="#" id="irAtajo" style="font-weight:600">atajo del iPhone</a>: lee la página tal como la ves tú en Safari, con tu sesión abierta.</p>
     </div>`;
   $('#irAtajo').onclick = e => { e.preventDefault(); vista = 'atajo'; pintar(); };
+  pintarAE();
   if ($('#volverLote')) $('#volverLote').onclick = e => { e.preventDefault(); vista = 'lote'; pintar(); };
   $('#leer').onsubmit = async e => {
     e.preventDefault(); let url = String(new FormData(e.target).get('url') || '').trim(); const b = e.target.querySelector('button');

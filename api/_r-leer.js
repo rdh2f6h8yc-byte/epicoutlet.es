@@ -2,6 +2,7 @@
 // Lee la ficha de un producto o la lista de productos de una categoría de un proveedor.
 const { UA, esAdmin, urlSegura, extraerHTML, listaDesdeHTML, shopifyBase, desdeShopify, limpio } = require('./_util.js');
 
+const AE = require('./_aliexpress.js');
 const H = { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/json', 'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8' };
 
 module.exports = async (req, res) => {
@@ -10,6 +11,10 @@ module.exports = async (req, res) => {
   const u = urlSegura(req.query.url);
   if (!u) return res.status(400).json({ error: 'El enlace no es válido.' });
   const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
+  if (AE.esAliExpress(u)) {   // AliExpress: API oficial de dropshipping (no se lee la web)
+    try { return res.status(200).json(await AE.producto(u)); }
+    catch (e) { return res.status(502).json({ error: e.message || 'No he podido leer el producto de AliExpress.' }); }
+  }
   try {
     const r = await fetch(u.href, { redirect: 'follow', headers: H });
     if (!r.ok) return res.status(502).json({ error: `La web del proveedor ha respondido con un error (${r.status}). Prueba con el atajo del iPhone.` });

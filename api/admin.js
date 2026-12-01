@@ -4,7 +4,8 @@ const RUTAS = {
   indexnow: require('./_r-indexnow.js'),
   'admin-pedido': require('./_r-admin-pedido.js'),
   imagen: require('./_r-imagen.js'),
-  leer: require('./_r-leer.js')
+  leer: require('./_r-leer.js'),
+  aliexpress: require('./_r-aliexpress.js')
 };
 const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
 module.exports = async (req, res) => {

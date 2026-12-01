@@ -106,3 +106,8 @@ Qué hace:
 
 ## Pausar la tienda
 En `config.js`, `catalogoPausado: true` cierra el catálogo sin borrar nada: la tienda muestra «Estamos renovando el catálogo», no se puede pagar, el feed de Google Merchant y el sitemap salen sin productos, y no se revisa ni se importa nada del proveedor. El panel y los pedidos existentes funcionan igual. Para volver a abrir, pon `false` y súbelo.
+
+## AliExpress (API oficial de dropshipping)
+- En Vercel: `ALIEXPRESS_APP_KEY` y `ALIEXPRESS_APP_SECRET` (app de categoría Dropshipping en openservice.aliexpress.com, con «Callback URL» `https://www.epicoutlet.es/admin`).
+- En el panel → Importar → **Conectar AliExpress**: entras con tu cuenta de AliExpress y vuelve al panel conectado. El permiso se guarda en `ajustes` (clave `aliexpress`, solo administrador) y se renueva solo.
+- Después, pega en Importar el enlace de un producto de AliExpress: se lee con `aliexpress.ds.product.get` (envío a España, precios en euros). Si hay una variante que se envía desde España, se elige esa.
