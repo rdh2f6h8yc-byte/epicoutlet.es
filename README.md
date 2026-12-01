@@ -103,3 +103,6 @@ Qué hace:
 - Va por tandas de 28 s. Cada tanda comprueba que la siguiente ha arrancado y, si no, la relanza. Si aun así se para, el vigilante la reanuda donde se quedó en cuanto pasan 3 minutos sin avanzar.
 - Los productos **agotados en el proveedor se retiran** (despublicados) y no se vuelven a comprobar. En el panel salen en el filtro «Retirados». Si vuelves a publicar uno a mano, se vuelve a revisar.
 - Al pagar, la tienda también comprueba en directo cada producto en el proveedor.
+
+## Pausar la tienda
+En `config.js`, `catalogoPausado: true` cierra el catálogo sin borrar nada: la tienda muestra «Estamos renovando el catálogo», no se puede pagar, el feed de Google Merchant y el sitemap salen sin productos, y no se revisa ni se importa nada del proveedor. El panel y los pedidos existentes funcionan igual. Para volver a abrir, pon `false` y súbelo.

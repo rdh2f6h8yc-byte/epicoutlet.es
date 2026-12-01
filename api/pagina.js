@@ -181,7 +181,8 @@ module.exports = async (req, res) => {
   const tipo = String(req.query.t || ''), clave = String(req.query.k || '').slice(0, 200);
   let r;
   try {
-    if (tipo === 'producto') r = await paginaProducto(clave);
+    if (CFG.catalogoPausado && (tipo === 'producto' || tipo === 'coleccion')) r = { ...montar({ titulo: 'Estamos renovando el catálogo | EpicOutlet.es', descripcion: 'Volvemos pronto con nuevas ofertas en tecnología.', url: SITIO + '/', robots: 'noindex, follow' }), estado: 404 };
+    else if (tipo === 'producto') r = await paginaProducto(clave);
     else if (tipo === 'coleccion') r = await paginaColeccion(clave);
     else if (tipo === 'info') r = paginaInfo(clave);
     else r = paginaPrivada(tipo);

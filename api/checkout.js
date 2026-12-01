@@ -2,6 +2,7 @@
 // Los precios y el stock se leen siempre de la base de datos, nunca del navegador.
 const { db, stripe, leerEnvio, pagosActivos, redondo, usuario, validarCupon } = require('./_srv.js');
 const { esAdmin } = require('./_util.js');
+const CFG = require('../config.js');
 const { leerProveedor } = require('./_proveedor.js');
 const CUPON_PRUEBA = 'PRUEBA'; // todo gratis, solo con la sesión del panel abierta
 
@@ -31,6 +32,7 @@ async function agotadosEnProveedor(lineas) {
 }
 
 module.exports = async (req, res) => {
+  if (CFG.catalogoPausado) return res.status(409).json({ error: 'Estamos renovando el catálogo: ahora mismo no se pueden hacer pedidos.' });
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
   if (!pagosActivos()) return res.status(503).json({ error: 'Los pagos todavía no están activados en la tienda.' });

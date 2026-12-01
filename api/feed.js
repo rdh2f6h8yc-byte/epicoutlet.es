@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
   await vigilar();
   const h = { apikey: CFG.supabaseKey };
   let prods = [], envio = null;
-  try {
+  if (!CFG.catalogoPausado) try {   // catálogo en pausa: el feed de Google Merchant sale vacío
     const [pr, a] = await Promise.all([
       publicas('productos?publicado=eq.true&stock=gt.0&select=id,slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,descripcion,caracteristicas,imagenes&order=actualizado.desc,id'),
       fetch(`${CFG.supabaseUrl}/rest/v1/ajustes?clave=eq.envio&select=valor`, { headers: h })

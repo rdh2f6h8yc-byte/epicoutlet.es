@@ -16,6 +16,7 @@ const claveInterna = () => crypto.createHmac('sha256', String(claveSupabase() ||
 
 let ultimaMirada = 0;
 async function vigilar() {
+  if (CFG.catalogoPausado) return;   // catálogo en pausa: no hay nada que revisar
   if (Date.now() - ultimaMirada < MIRAR_CADA_MS) return;
   ultimaMirada = Date.now();
   try {

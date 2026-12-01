@@ -727,7 +727,7 @@ const NAVIDAD = {
   fin:    Date.parse('2026-12-25T00:00:00+01:00'),   // a partir de aquí la sección desaparece
   texto:  'Pide antes del 19/12 y llega antes de Navidad'
 };
-function enNavidad() { return Date.now() < NAVIDAD.fin; }
+function enNavidad() { return !(typeof EO_CONFIG !== 'undefined' && EO_CONFIG.catalogoPausado) && Date.now() < NAVIDAD.fin; }
 function aTiempoNavidad() { return Date.now() <= NAVIDAD.limite; }
 function diasParaLimite() { return Math.max(0, Math.ceil((NAVIDAD.limite - Date.now()) / 864e5)); }
 const REGALO_SI = /auricular|laptop|notebook|all-in-one|omnibook|surface|cascos|headset|altavoz|barra de sonido|smartwatch|reloj inteligente|tablet|ipad|consola|nintendo|playstation|\bps5\b|xbox|mando|gamepad|rat[oó]n|teclado|webcam|c[aá]mara|gopro|\bdron|port[aá]til|macbook|chromebook|monitor|silla gaming|micr[oó]fono|kindle|power ?bank|bater[ií]a externa|cargador inal|proyector|smart ?tv|airpods|iphone|m[oó]vil|smartphone|patinete|gafas vr|chromecast|fire tv/i;
@@ -766,7 +766,17 @@ function bloqueRegalos() {
     </section>`;
 }
 
+const PAUSADO = typeof EO_CONFIG !== 'undefined' && !!EO_CONFIG.catalogoPausado;
+function pagePausa() {
+  return `<div class="wrap" style="padding:72px 20px 96px;text-align:center;max-width:640px">
+    <span class="pill">Volvemos pronto</span>
+    <h1 style="font-size:clamp(30px,5vw,46px);letter-spacing:-.02em;margin:16px 0 12px">Estamos renovando el catálogo</h1>
+    <p style="color:var(--muted);font-size:17px;line-height:1.6;margin:0 0 26px">Ahora mismo no hay productos a la venta. Muy pronto volveremos con nuevas ofertas en tecnología.</p>
+    <p style="font-size:15px;margin:0">¿Tienes un pedido con nosotros? Lo seguimos tramitando con normalidad: mira su estado en <a href="/cuenta" style="font-weight:700">Mi cuenta</a> o escríbenos a <a href="mailto:contacto@epicoutlet.es" style="font-weight:700">contacto@epicoutlet.es</a>.</p>
+  </div>`;
+}
 function pageHome() {
+  if (PAUSADO) return pagePausa();
   const f = PRODUCTS.find(p => p.top && pct(p) > 0) || PRODUCTS[0];
   const filters = [['todo', 'Todo'], ...catsVisibles().slice(0, 6).map(([k, c]) => [k, c.name])];
   const hayTop = PRODUCTS.some(p => p.top);
@@ -1519,6 +1529,7 @@ function render(keepScroll) {
   imgsPrioridad = 0;
   clearInterval(cdTimer);
   if (!parts.length) { html = pageHome(); }
+  else if (PAUSADO && ['coleccion', 'buscar', 'producto', 'carrito'].includes(parts[0])) { html = pagePausa(); }
   else if (parts[0] === 'coleccion') { active = parts[1] || 'todo'; html = pageCat(active); nav = 'cat'; }
   else if (parts[0] === 'buscar') { catState.q = new URLSearchParams(consulta).get('q') || ''; active = 'buscar'; html = pageCat('buscar'); nav = 'cat'; }
   else if (parts[0] === 'producto') { const p = byId(parts[1]); if (h !== lastRoute) Object.assign(prodState, { view: 0, qty: 1, tab: 'desc' }); active = p ? p.cat : ''; html = pageProduct(parts[1]); nav = 'cat'; }
@@ -1635,6 +1646,11 @@ document.addEventListener('submit', e => {
 async function cargarProductos() {
   const C = typeof EO_CONFIG !== 'undefined' ? EO_CONFIG : null;
   if (!C || !C.supabaseUrl || !C.supabaseKey) return;
+  if (C.catalogoPausado) {   // catálogo en pausa: no se muestra ningún producto y se vacía el carrito
+    DESDE_BD = true; PRODUCTS = [];
+    if (cart.length) { cart = []; store.set(cart); updateBadges(); }
+    return;
+  }
   try {
     const campos = 'id,slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,descripcion,caracteristicas,imagenes,top,creado';
     fetch(`${C.supabaseUrl}/rest/v1/ajustes?clave=eq.envio&select=valor`, { headers: { apikey: C.supabaseKey } })

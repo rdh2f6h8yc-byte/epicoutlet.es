@@ -20,7 +20,7 @@ async function publicas(ruta) {   // todas las filas, de 1000 en 1000 (límite d
 module.exports = async (req, res) => {
   await vigilar();
   let prods = [];
-  try {
+  if (!CFG.catalogoPausado) try {   // catálogo en pausa: solo las páginas de información
     prods = await publicas('productos?publicado=eq.true&stock=gt.0&select=slug,nombre,categoria,imagenes,estado,actualizado,top&order=actualizado.desc,id');
   } catch (e) {}
   const ultima = prods[0] ? dia(prods[0].actualizado) : dia();
@@ -34,8 +34,10 @@ module.exports = async (req, res) => {
   const cols = new Map();
   for (const p of prods) { const k = BASE.includes(p.categoria) ? p.categoria : slug(p.categoria || ''); if (k && !cols.has(k)) cols.set(k, dia(p.actualizado)); }
   for (const [k, d] of cols) add(`${SITIO}/coleccion/${encodeURIComponent(k)}`, d, '0.8', 'daily');
-  add(`${SITIO}/coleccion/todo`, ultima, '0.7', 'daily');
-  add(`${SITIO}/coleccion/novedades`, ultima, '0.7', 'daily');
+  if (prods.length) {
+    add(`${SITIO}/coleccion/todo`, ultima, '0.7', 'daily');
+    add(`${SITIO}/coleccion/novedades`, ultima, '0.7', 'daily');
+  }
   if (prods.some(p => p.top)) add(`${SITIO}/coleccion/top`, ultima, '0.7', 'daily');
   if (prods.some(p => p.estado === 'Liquidación')) add(`${SITIO}/coleccion/liquidaciones`, ultima, '0.7', 'daily');
   // Productos

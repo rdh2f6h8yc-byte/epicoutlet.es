@@ -124,6 +124,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true, importacion: r });
   }
   if (!continuar && quien !== 'vigia') await revisarAtascados();
+  // Catálogo en pausa: no se revisa ni se importa nada del proveedor (los avisos de pedidos atascados sí siguen)
+  if (CFG.catalogoPausado) return res.status(200).json({ ok: true, pausado: true });
 
   const fila = await db('ajustes?clave=eq.sync&select=valor').catch(() => []);
   let S = (fila && fila[0] && fila[0].valor) || {};
