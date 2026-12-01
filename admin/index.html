@@ -106,7 +106,7 @@ ol.steps li{margin-bottom:8px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="/config.js"></script>
-<script src="/admin/v2.js?v=3"></script>
+<script src="/admin/v2.js?v=4"></script>
 <script>
 /* ===========================================================
    Panel de EpicOutlet.es
@@ -318,17 +318,17 @@ function pintar() {
 
 /* ---------- Lista de productos ---------- */
 function tarjetaSync() {
-  const u = SYNC && SYNC.ultima, enCurso = SYNC && SYNC.enCurso && Date.now() - new Date(SYNC.latido || SYNC.enCurso).getTime() < 2 * 60000;
+  const u = SYNC && SYNC.ultima, enCurso = SYNC && SYNC.enCurso && Date.now() - new Date(SYNC.latido || SYNC.enCurso).getTime() < 3 * 60000;
   const n = u ? u.agotados.length + u.perdidas.length + u.precios.length + u.vuelven.length : 0;
   const linea = (t, arr, f) => arr && arr.length ? `<div style="margin-top:10px"><strong style="font-size:14px">${t}</strong>${arr.slice(0, 40).map(x => `<div class="small" style="padding:3px 0">• ${esc(x.nombre)}${f ? ' — ' + f(x) : ''}</div>`).join('')}${arr.length > 40 ? `<div class="small">y ${arr.length - 40} más</div>` : ''}</div>` : '';
   return `<div class="card" style="padding:14px 18px;margin-bottom:14px" id="syncCard">
     <div class="row" style="justify-content:space-between;gap:10px">
       <div style="flex:1 1 220px"><strong>🔄 Stock y precios del proveedor</strong>
-        <div class="small">${!enCurso && SYNC && SYNC.ronda && SYNC.enCurso ? `<span style="color:var(--err)">La última revisión (${fecha(SYNC.enCurso)}) se quedó a medias tras ${SYNC.ronda.revisados} productos. Pulsa «Comprobar ahora» y seguirá donde se quedó.</span><br>` : ''}${enCurso ? 'Comprobando ahora… tarda unos minutos.' : u ? `Última revisión: ${fecha(u.fecha)} · ${u.revisados} productos · ${n ? `<a href="#" id="syncVer" style="font-weight:700">${n} cambio${n > 1 ? 's' : ''}</a>` : 'sin cambios'}${u.sinLeer ? ` · ${u.sinLeer} sin poder leer` : ''}` : 'Se revisa sola cada mañana a las 6:00. Los agotados se ocultan y vuelven solos cuando hay stock.'}</div></div>
+        <div class="small">${!enCurso && SYNC && SYNC.ronda && SYNC.enCurso ? `<span style="color:var(--err)">La revisión de las ${fecha(SYNC.enCurso)} va por ${SYNC.ronda.revisados} productos y está parada un momento: seguirá sola donde se quedó en unos minutos.</span><br>` : ''}${enCurso ? 'Comprobando ahora… tarda unos minutos.' : u ? `Última revisión: ${fecha(u.fecha)} · ${u.revisados} productos · ${n ? `<a href="#" id="syncVer" style="font-weight:700">${n} cambio${n > 1 ? 's' : ''}</a>` : 'sin cambios'}${u.sinLeer ? ` · ${u.sinLeer} sin poder leer` : ''}` : 'Se revisa sola cada 3 horas. Los agotados en el proveedor se retiran de la tienda.'}${u && !enCurso ? '<br>Se revisa sola cada 3 horas; si se para, sigue sola donde se quedó.' : ''}</div></div>
       <button class="btn b-line" id="syncYa" style="min-height:40px;font-size:14px" ${enCurso ? 'disabled' : ''}>Comprobar ahora</button>
     </div>
-    ${u && u.frenado ? `<div class="msg err" style="margin-top:10px">⚠️ En la última revisión salían ${u.sinOcultar} productos agotados de golpe${u.sinLeer ? ` y ${u.sinLeer} no se pudieron leer` : ''}. Parece un bloqueo o un cambio en la web del proveedor, así que <strong>no se ha ocultado nada</strong>. Se volverá a intentar mañana.</div>` : ''}
-    ${u && syncAbierto ? linea('Agotados en el proveedor (ocultados)', u.agotados, x => x.retirado ? 'ya no existe en su web' : '')
+    ${u && u.frenado ? `<div class="msg err" style="margin-top:10px">⚠️ En la última revisión salían ${u.sinOcultar} productos agotados de golpe${u.sinLeer ? ` y ${u.sinLeer} no se pudieron leer` : ''}. Parece un bloqueo o un cambio en la web del proveedor, así que <strong>no se ha ocultado nada</strong>. Se volverá a intentar en la próxima revisión (cada 3 horas).</div>` : ''}
+    ${u && syncAbierto ? (u.retiradosYa ? `<div class="small" style="margin-top:10px">${u.retiradosYa} productos que ya estaban agotados se han retirado de la tienda y ya no se vuelven a comprobar.</div>` : '') + linea('Agotados en el proveedor (retirados de la tienda)', u.agotados, x => x.retirado ? 'ya no existe en su web' : '')
       + linea('El proveedor vende igual o más caro que tú (ocultados)', u.perdidas, x => `coste ${eur(x.coste)}, tu precio ${eur(x.tuPrecio)}`)
       + linea('Cambios de precio del proveedor', u.precios, x => `${eur(x.antes)} → ${eur(x.ahora)} (tú lo vendes a ${eur(x.tuPrecio)})`)
       + linea('Vuelven a estar a la venta', u.vuelven) : ''}
@@ -350,14 +350,17 @@ async function comprobarAhora() {
 
 function pintarLista() {
   const q = busca.toLowerCase();
+  const RET = (SYNC && SYNC.retirados) || {};
+  const retirado = p => !p.publicado && !!RET[p.id];
   const enVenta = p => p.publicado && p.stock > 0, agotado = p => p.publicado && !(p.stock > 0);
-  const okFiltro = p => filtro === 'todos' || (filtro === 'pub' ? enVenta(p) : filtro === 'ago' ? agotado(p) : !p.publicado);
+  // «Todos» no enseña los retirados (agotados en el proveedor): tienen su propio filtro
+  const okFiltro = p => filtro === 'ret' ? retirado(p) : retirado(p) ? false : filtro === 'todos' || (filtro === 'pub' ? enVenta(p) : filtro === 'ago' ? agotado(p) : !p.publicado);
   const list = PRODS.filter(p => okFiltro(p) && (!q || p.nombre.toLowerCase().includes(q)));
-  const nAgo = PRODS.filter(agotado).length;
+  const nAgo = PRODS.filter(agotado).length, nRet = PRODS.filter(retirado).length;
   const nPub = PRODS.filter(p => p.publicado && p.stock > 0).length;
   $('#app').innerHTML = `
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} agotados</a>` : ''}</div></div>
+      <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
     ${tarjetaSync()}
@@ -365,7 +368,7 @@ function pintarLista() {
     <div class="card" style="padding:12px 18px">
       <div class="row" style="margin-bottom:6px">
         <input class="in" id="busca" placeholder="Buscar producto…" value="${esc(busca)}" style="flex:1 1 200px">
-        <select class="in" id="filtro" style="flex:0 1 170px"><option value="todos">Todos</option><option value="pub">A la venta</option><option value="ago">Agotados (ocultos)</option><option value="bor">Borradores</option></select>
+        <select class="in" id="filtro" style="flex:0 1 170px"><option value="todos">Todos</option><option value="pub">A la venta</option><option value="ago">Ocultos (sin stock)</option><option value="bor">Borradores</option><option value="ret">Retirados (agotados en el proveedor)</option></select>
       </div>
       ${list.length ? barraSeleccion(list) : ''}
       ${list.length ? list.map(p => `
@@ -375,7 +378,7 @@ function pintarLista() {
           <div class="pinfo">
             <div class="pname">${esc(p.nombre)}</div>
             <div class="small">${eur(p.precio)} · stock ${p.stock} · ${esc(catNombre(p.categoria))}</div>
-            ${!p.publicado ? '<span class="tag t-bor">Borrador</span>' : p.stock > 0 ? '<span class="tag t-pub">A la venta</span>' : `<span class="tag" style="background:#FDECEC;color:#A12B2B">${SYNC && SYNC.ocultados && SYNC.ocultados[p.id] ? 'Agotado en el proveedor · oculto' : 'Agotado · oculto'}</span>`}
+            ${retirado(p) ? `<span class="tag" style="background:#EEE;color:#555">Retirado · agotado en el proveedor el ${fecha(RET[p.id])}</span>` : !p.publicado ? '<span class="tag t-bor">Borrador</span>' : p.stock > 0 ? '<span class="tag t-pub">A la venta</span>' : `<span class="tag" style="background:#FDECEC;color:#A12B2B">${SYNC && SYNC.ocultados && SYNC.ocultados[p.id] ? 'Agotado en el proveedor · oculto' : 'Agotado · oculto'}</span>`}
           </div>
           ${p.publicado ? `<a class="btn b-ghost" href="/producto/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" style="min-height:44px;padding:0 12px" aria-label="Ver en la tienda">↗</a>` : ''}
           <button class="btn b-ghost" data-edit="${p.id}" style="min-height:44px;padding:0 14px">Editar</button>
@@ -384,6 +387,7 @@ function pintarLista() {
   $('#filtro').value = filtro;
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
+  if ($('#verRet')) $('#verRet').onclick = e => { e.preventDefault(); filtro = 'ret'; pintarLista(); };
   $('#busca').oninput = e => { busca = e.target.value; const pos = e.target.selectionStart; pintarLista(); const i = $('#busca'); i.focus(); i.setSelectionRange(pos, pos); };
   $('#nuevo').onclick = () => abrirEditor(vacio());
   activarSeleccion(list);

@@ -97,3 +97,9 @@ Qué hace:
 - Carritos abandonados: si el cliente acepta comunicaciones en Stripe, recibe un correo con el enlace para terminar la compra (una vez cada 7 días como máximo).
 - Tienda → Mi cuenta: acceso con enlace al correo, pedidos con seguimiento, facturas en PDF, datos y borrado de cuenta.
 - Funciones pequeñas agrupadas en `api/tienda.js` y `api/admin.js` (límite de funciones del plan gratuito de Vercel); las direcciones antiguas siguen funcionando por `vercel.json`.
+
+## Revisión de stock cada 3 horas
+- La revisión del proveedor se hace sola **cada 3 horas**. El cron de Vercel (plan gratuito) solo puede lanzarla una vez al día, a las 6:00; el resto lo pone en marcha la propia tienda (`api/_vigia.js`): con cualquier visita, o cuando Google lee el feed o el sitemap, mira si toca revisar y la lanza firmada con la clave interna del servidor.
+- Va por tandas de 28 s. Cada tanda comprueba que la siguiente ha arrancado y, si no, la relanza. Si aun así se para, el vigilante la reanuda donde se quedó en cuanto pasan 3 minutos sin avanzar.
+- Los productos **agotados en el proveedor se retiran** (despublicados) y no se vuelven a comprobar. En el panel salen en el filtro «Retirados». Si vuelves a publicar uno a mano, se vuelve a revisar.
+- Al pagar, la tienda también comprueba en directo cada producto en el proveedor.

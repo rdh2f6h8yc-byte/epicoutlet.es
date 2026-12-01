@@ -6,7 +6,9 @@ const RUTAS = {
   imagen: require('./_r-imagen.js'),
   leer: require('./_r-leer.js')
 };
-module.exports = (req, res) => {
+const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
+module.exports = async (req, res) => {
+  await vigilar();
   const f = RUTAS[String((req.query && req.query.a) || '')];
   if (!f) return res.status(404).json({ error: 'No encontrado' });
   return f(req, res);

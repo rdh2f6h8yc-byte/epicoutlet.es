@@ -5,7 +5,7 @@ const { esAdmin } = require('./_util.js');
 const { leerProveedor } = require('./_proveedor.js');
 const CUPON_PRUEBA = 'PRUEBA'; // todo gratis, solo con la sesión del panel abierta
 
-async function agotadosEnProveedor(lineas, prods) {
+async function agotadosEnProveedor(lineas) {
   try {
     const ids = lineas.map(l => l.producto_id).join(',');
     const priv = await db(`productos_privado?producto_id=in.(${ids})&origen_url=not.is.null&select=producto_id,origen_url`);
@@ -17,12 +17,12 @@ async function agotadosEnProveedor(lineas, prods) {
       if (!info || info.disponible) continue;          // sin respuesta o disponible → se vende
       const l = lineas.find(l => l.producto_id === x.producto_id); if (!l) continue;
       agotados.push(l);
-      // se oculta de la tienda y se apunta para que la revisión diaria lo recupere si vuelve a haber
-      const antes = (prods.find(p => p.id === x.producto_id) || {}).stock || 1;
-      await db(`productos?id=eq.${x.producto_id}`, { method: 'PATCH', body: JSON.stringify({ stock: 0 }) })
+      // se retira de la tienda (como hace la revisión) y no se vuelve a comprobar
+      await db(`productos?id=eq.${x.producto_id}`, { method: 'PATCH', body: JSON.stringify({ stock: 0, publicado: false }) })
         .then(async () => {
           const [aj] = await db('ajustes?clave=eq.sync&select=valor'); const S = (aj && aj.valor) || {};
-          S.ocultados = S.ocultados || {}; S.ocultados[x.producto_id] = S.ocultados[x.producto_id] || antes;
+          S.retirados = S.retirados || {}; S.retirados[x.producto_id] = new Date().toISOString();
+          if (S.ocultados) delete S.ocultados[x.producto_id];
           await db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) });
         }).catch(() => {});
     }
@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
     // Comprobación en directo en el proveedor antes de cobrar (la revisión diaria no ve lo que se agota durante el día).
     // Si el proveedor no contesta a tiempo, se deja comprar: no se pierde una venta por un fallo suyo.
     if (!prueba) {
-      const agotados = await agotadosEnProveedor(lineas, prods);
+      const agotados = await agotadosEnProveedor(lineas);
       if (agotados.length) {
         return res.status(409).json({ error: 'Lo sentimos, algún producto se acaba de agotar. Lo hemos quitado de tu carrito.', problemas: agotados.map(p => ({ id: p.slug, stock: 0 })) });
       }

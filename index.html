@@ -1672,6 +1672,8 @@ async function cargarProductos() {
 $('#year').textContent = new Date().getFullYear();
 if (!$('#app').innerHTML.trim()) $('#app').innerHTML = '<div class="wrap" style="padding:80px 24px;text-align:center;color:var(--muted)">Cargando productos…</div>';
 iniciarCookies();
+// Aviso ligero al servidor (una vez por visita): así la revisión de stock se mantiene al día
+try { if (!sessionStorage.getItem('eo_lat')) { sessionStorage.setItem('eo_lat', '1'); navigator.sendBeacon ? navigator.sendBeacon('/api/tienda?a=latido') : fetch('/api/tienda?a=latido', { method: 'POST', keepalive: true }); } } catch (e) {}
 (() => { const t = $('#tbXmas'); if (t && enNavidad()) { t.textContent = aTiempoNavidad() ? '🎄 ' + NAVIDAD.texto : '🎁 Pide ya para Reyes'; t.hidden = false; } })();
 cargarProductos().then(() => render());
 </script>

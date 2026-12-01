@@ -1,4 +1,5 @@
 // /sitemap.xml → se genera solo con los productos y colecciones publicados
+const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
 const CFG = require('../config.js');
 const SITIO = (CFG.sitioUrl || '').replace(/\/$/, '');
 const BASE = ['relojes', 'hogar', 'bebe', 'mascotas', 'deporte', 'tecnologia', 'belleza'];
@@ -17,6 +18,7 @@ async function publicas(ruta) {   // todas las filas, de 1000 en 1000 (límite d
 }
 
 module.exports = async (req, res) => {
+  await vigilar();
   let prods = [];
   try {
     prods = await publicas('productos?publicado=eq.true&stock=gt.0&select=slug,nombre,categoria,imagenes,estado,actualizado,top&order=actualizado.desc,id');

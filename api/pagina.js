@@ -1,6 +1,7 @@
 // Páginas de la tienda preparadas para Google: /producto/…, /coleccion/…, /info/…
 // Devuelve la tienda (index.html) con título, descripción, canonical, Open Graph,
 // datos estructurados (JSON-LD) y el contenido principal ya escrito en el HTML.
+const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
 const fs = require('fs');
 const path = require('path');
 const CFG = require('../config.js');
@@ -176,6 +177,7 @@ function noEncontrado(t, d) {
 }
 
 module.exports = async (req, res) => {
+  await vigilar();
   const tipo = String(req.query.t || ''), clave = String(req.query.k || '').slice(0, 200);
   let r;
   try {

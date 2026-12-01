@@ -1,5 +1,6 @@
 // /feed.xml → archivo de productos para Google Merchant Center (se genera solo, siempre al día).
 // En Merchant Center: Productos → Fuentes de datos → Añadir → «Obtención programada» con esta URL.
+const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
 const CFG = require('../config.js');
 const SITIO = (CFG.sitioUrl || '').replace(/\/$/, '');
 const xml = t => String(t == null ? '' : t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -26,6 +27,7 @@ async function publicas(ruta) {   // todas las filas, de 1000 en 1000 (límite d
 }
 
 module.exports = async (req, res) => {
+  await vigilar();
   const h = { apikey: CFG.supabaseKey };
   let prods = [], envio = null;
   try {

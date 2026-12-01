@@ -14,11 +14,11 @@ const { leerProveedor, conTiempo, espera, pedirJS, baseDe } = require('./_provee
 const { avisar } = require('./_avisos.js');
 
 // Vercel corta cada llamada a los 60 s: se trabaja 30 s por tanda y se guarda el avance a menudo
-const PRESUPUESTO_MS = 30000, PARALELO = 3, PARADO_MS = 2 * 60000;
-const claveInterna = () => crypto.createHmac('sha256', String(claveSupabase() || 'x')).update('eo-sync').digest('hex');
+const PRESUPUESTO_MS = 28000, PARALELO = 3, PARADO_MS = 2 * 60000;
+const { claveInterna } = require('./_vigia.js');
 
 async function permitido(req) {
-  if (req.headers['x-sync-clave'] && req.headers['x-sync-clave'] === claveInterna()) return 'interno';
+  if (req.headers['x-sync-clave'] && req.headers['x-sync-clave'] === claveInterna()) return req.query && req.query.vigia ? 'vigia' : 'interno';
   const cs = process.env.CRON_SECRET;
   if (cs && req.headers.authorization === 'Bearer ' + cs) return 'cron';
   if (!cs && /vercel-cron/i.test(req.headers['user-agent'] || '')) return 'cron';
@@ -96,6 +96,20 @@ async function importarNovedades(inicio) {
   return { nuevos: total };
 }
 
+// Lanza la siguiente tanda y comprueba que de verdad ha arrancado (su primer latido); si no, lo reintenta.
+async function pasarRelevo(S, miLatido) {
+  for (let intento = 0; intento < 2; intento++) {
+    try { await conTiempo(`${BASE}/api/sincronizar?r=${S.id}`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 2500); } catch (e) {}
+    for (let k = 0; k < 7; k++) {
+      await espera(1000);
+      const f = await db('ajustes?clave=eq.sync&select=valor').catch(() => null);
+      const v = f && f[0] && f[0].valor;
+      if (!v || v.id !== S.id || !v.enCurso || (v.latido && v.latido !== miLatido)) return true;   // la siguiente ya está trabajando
+    }
+  }
+  return false;   // si aun así no arranca, el vigilante la reanudará con la próxima visita
+}
+
 const eur = n => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
 module.exports = async (req, res) => {
@@ -104,27 +118,39 @@ module.exports = async (req, res) => {
   if (!quien) return res.status(401).json({ error: 'No autorizado' });
   const inicio = Date.now();
   const continuar = quien === 'interno';
+  const nuevaId = () => crypto.randomBytes(6).toString('hex');
   if (continuar && req.query && req.query.fase === 'importar') {
     const r = await importarNovedades(inicio).catch(e => ({ error: e.message }));
     return res.status(200).json({ ok: true, importacion: r });
   }
-  if (!continuar) await revisarAtascados();
+  if (!continuar && quien !== 'vigia') await revisarAtascados();
 
   const fila = await db('ajustes?clave=eq.sync&select=valor').catch(() => []);
   let S = (fila && fila[0] && fila[0].valor) || {};
   S.ocultados = S.ocultados || {};
+  S.retirados = S.retirados || {};
+  // una tanda que no es de la revisión en marcha (por ejemplo, de una que se reinició) se para
+  if (continuar && (!S.enCurso || !S.ronda || (req.query.r && S.id && req.query.r !== S.id))) return res.status(200).json({ ok: true, obsoleta: true });
   let reanudada = false;
   if (!continuar) {
     const latido = S.latido || S.enCurso;
     if (S.enCurso && latido && Date.now() - new Date(latido).getTime() < PARADO_MS) return res.status(200).json({ ok: true, yaEnCurso: true });
-    if (S.enCurso && S.ronda && S.cursor) { reanudada = true; S.manual = S.manual || quien === 'admin'; }   // se quedó a medias: sigue donde iba
-    else S = { ...S, manual: quien === 'admin', enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], vuelven: [], precios: [], perdidas: [], pendientes: [] } };
+    if (S.enCurso && S.ronda && S.cursor) { reanudada = true; S.manual = S.manual || quien === 'admin'; S.id = S.id || nuevaId(); }   // se quedó a medias: sigue donde iba
+    else S = { ...S, id: nuevaId(), manual: quien === 'admin', enCurso: new Date().toISOString(), cursor: 0, ronda: { revisados: 0, sinLeer: 0, agotados: [], retiradosYa: 0, vuelven: [], precios: [], perdidas: [], pendientes: [] } };
   }
   const guardar = () => { S.latido = new Date().toISOString(); return db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'sync', valor: S }) }); };
   await guardar().catch(() => {});
+  if (!continuar) {
+    // si dos avisos llegan a la vez, solo sigue el último que se ha apuntado
+    const miId = S.id; await espera(400);
+    const f2 = await db('ajustes?clave=eq.sync&select=valor').catch(() => null);
+    if (f2 && f2[0] && f2[0].valor && f2[0].valor.id !== miId) return res.status(200).json({ ok: true, yaEnCurso: true });
+  }
 
-  const lista = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos(id,nombre,precio,stock,publicado)&order=producto_id');
+  // Solo se revisan los productos publicados: los retirados por estar agotados no se vuelven a comprobar
+  const lista = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos!inner(id,nombre,precio,stock,publicado)&productos.publicado=eq.true&order=producto_id');
   const R = S.ronda;
+  R.retiradosYa = R.retiradosYa || 0; R.agotados = R.agotados || []; R.pendientes = R.pendientes || [];
   let i = S.cursor || 0;
 
   async function revisar(x) {
@@ -136,8 +162,9 @@ module.exports = async (req, res) => {
     const nombre = String(p.nombre || '').slice(0, 90);
     const oculto = S.ocultados[p.id];
     if (!info.disponible) {
-      // no se oculta todavía: se apunta y se decide al final (freno de seguridad)
-      if (p.stock > 0) R.pendientes.push({ id: p.id, nombre, stock: p.stock, tipo: 'agotado', retirado: !!info.retirado });
+      // no se retira todavía: se apunta y se decide al final (freno de seguridad).
+      // «ya»: estaba oculto de antes (stock 0); no cuenta para el freno.
+      R.pendientes.push({ id: p.id, nombre, stock: p.stock, tipo: 'agotado', retirado: !!info.retirado, ya: !(p.stock > 0) });
       return;
     }
     // precio del proveedor
@@ -166,24 +193,37 @@ module.exports = async (req, res) => {
 
   if (i < lista.length) {
     await guardar();
-    try { await conTiempo(`${BASE}/api/sincronizar`, { method: 'POST', headers: { 'x-sync-clave': claveInterna() } }, 2500); } catch (e) {}
-    return res.status(202).json({ ok: true, sigue: true, revisados: R.revisados, total: lista.length });
+    const relevo = await pasarRelevo(S, S.latido);
+    return res.status(202).json({ ok: true, sigue: true, relevo, revisados: R.revisados, total: lista.length });
   }
 
   // terminado: freno de seguridad. Si de golpe salen agotados muchísimos, lo más probable es que el
   // proveedor nos esté bloqueando o haya cambiado su web: no se oculta nada y se avisa.
   const pend = R.pendientes || []; delete R.pendientes;
   const limite = Math.max(15, Math.round(R.revisados * 0.25));
-  R.frenado = pend.length > limite || R.sinLeer > Math.max(20, R.revisados * 0.3);
-  if (R.frenado) R.sinOcultar = pend.length;
+  const nuevos = pend.filter(x => !x.ya);
+  R.frenado = nuevos.length > limite || R.sinLeer > Math.max(20, R.revisados * 0.3);
+  if (R.frenado) R.sinOcultar = nuevos.length;
   else {
-    for (let k = 0; k < pend.length; k += 10) {
-      await Promise.all(pend.slice(k, k + 10).map(async x => {
+    // Agotados en el proveedor → se retiran de la tienda (despublicados) y no se vuelven a comprobar
+    const ago = pend.filter(x => x.tipo === 'agotado'), hoy = new Date().toISOString();
+    for (let k = 0; k < ago.length; k += 100) {
+      const parte = ago.slice(k, k + 100);
+      try {
+        await db(`productos?id=in.(${parte.map(x => x.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ stock: 0, publicado: false }) });
+        for (const x of parte) {
+          S.retirados[x.id] = hoy; delete S.ocultados[x.id];
+          if (x.ya) R.retiradosYa++; else R.agotados.push({ id: x.id, nombre: x.nombre, retirado: x.retirado });
+        }
+      } catch (e) {}
+    }
+    // Proveedor más caro que tú → se oculta (stock 0) y se sigue comprobando por si baja
+    for (const x of pend.filter(x => x.tipo === 'perdida')) {
+      try {
         await db(`productos?id=eq.${x.id}`, { method: 'PATCH', body: JSON.stringify({ stock: 0 }) });
         S.ocultados[x.id] = x.stock;
-        if (x.tipo === 'perdida') R.perdidas.push({ id: x.id, nombre: x.nombre, coste: x.coste, tuPrecio: x.tuPrecio });
-        else R.agotados.push({ id: x.id, nombre: x.nombre, retirado: x.retirado });
-      }).map(pr => pr.catch(() => {})));
+        R.perdidas.push({ id: x.id, nombre: x.nombre, coste: x.coste, tuPrecio: x.tuPrecio });
+      } catch (e) {}
     }
   }
   S.ultima = { fecha: new Date().toISOString(), total: lista.length, ...R };
@@ -191,7 +231,8 @@ module.exports = async (req, res) => {
   await guardar();
   const partes = [];
   if (R.frenado) partes.push(`⚠️ ${R.sinOcultar} productos parecían agotados y ${R.sinLeer} no se han podido leer: puede que el proveedor esté bloqueando la revisión. No se ha ocultado nada`);
-  if (R.agotados.length) partes.push(`${R.agotados.length} agotado${R.agotados.length > 1 ? 's' : ''} en el proveedor (ocultos)`);
+  if (R.agotados.length) partes.push(`${R.agotados.length} agotado${R.agotados.length > 1 ? 's' : ''} en el proveedor (retirado${R.agotados.length > 1 ? 's' : ''} de la tienda)`);
+  if (R.retiradosYa) partes.push(`${R.retiradosYa} que ya estaban agotados, retirados para no volver a comprobarlos`);
   if (R.perdidas.length) partes.push(`${R.perdidas.length} con el proveedor más caro que tú (ocultos)`);
   if (R.precios.length) partes.push(`${R.precios.length} cambio${R.precios.length > 1 ? 's' : ''} de precio`);
   if (R.vuelven.length) partes.push(`${R.vuelven.length} vuelve${R.vuelven.length > 1 ? 'n' : ''} a estar a la venta`);

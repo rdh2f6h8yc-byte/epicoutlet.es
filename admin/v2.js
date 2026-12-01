@@ -334,7 +334,7 @@ function bloqueAjustesV2() {
     </form>
     <div class="card stack" style="margin-top:14px">
       <h2 style="font-size:18px">Importación automática de novedades</h2>
-      <p class="small" style="margin:0">Cada mañana, después de revisar el stock, se añaden solos los productos nuevos de estas colecciones del proveedor, ya con tu margen. Para añadir una, impórtala desde «Importar» y marca «Importar novedades cada día».</p>
+      <p class="small" style="margin:0">Cada 3 horas, después de revisar el stock, se añaden solos los productos nuevos de estas colecciones del proveedor, ya con tu margen. Para añadir una, impórtala desde «Importar» y marca «Importar novedades cada día».</p>
       ${AUTOIMP.length ? AUTOIMP.map((a, i) => `<div class="prow"><div class="pinfo"><div class="pname" style="font-size:14px">${esc(a.titulo || a.url)}</div><div class="small">→ ${esc(catNombre(a.coleccion))} · ${a.publicar ? 'se publican' : 'como borrador'}${a.ultima ? ` · última: ${fecha(a.ultima)}${a.nuevos != null ? ` (${a.nuevos} nuevos)` : ''}` : ''}</div></div><button class="btn b-ghost" data-adel="${i}" style="min-height:40px">Quitar</button></div>`).join('') : '<div class="small">Ninguna colección todavía.</div>'}
     </div>`;
 }
@@ -373,7 +373,7 @@ function activarAutoLote() {
       if (col === 'auto') { const n = {}; L.productos.forEach(p => n[p.cat] = (n[p.cat] || 0) + 1); col = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || 'hogar'; }
       lista = [{ url: L.url, titulo: L.titulo, coleccion: col, estado: o.estado, stock: o.stock, publicar: !!o.publicar, fotos: o.fotos, creado: new Date().toISOString() }, ...lista];
     }
-    try { await guardarClave('autoimport', { lista }); AUTOIMP = lista; toast(c.checked ? 'Se importarán las novedades cada mañana' : 'Importación automática quitada'); }
+    try { await guardarClave('autoimport', { lista }); AUTOIMP = lista; toast(c.checked ? 'Se importarán las novedades cada 3 horas, tras revisar el stock' : 'Importación automática quitada'); }
     catch (e) { c.checked = !c.checked; toast('No se ha podido guardar'); }
   };
 }
