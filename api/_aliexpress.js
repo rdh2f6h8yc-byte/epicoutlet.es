@@ -267,6 +267,15 @@ function buscarLista(o, campo, prof = 0) {   // primera lista de objetos que ten
 }
 
 // Formas de envío de una variante a España: se prefiere la que sale de España y, después, la más barata y rápida
+// precio del envío: «shipping_fee_format» trae el importe con moneda; «shipping_fee_cent» a veces viene en céntimos
+function precioEnvio(o) {
+  const f = String(o.shipping_fee_format || '').replace(/[^\d,.]/g, '');
+  if (f) { const n = parseFloat(f.includes(',') && !f.includes('.') ? f.replace(',', '.') : f.replace(/,/g, '')); if (isFinite(n)) return n; }
+  const c = String(o.shipping_fee_cent == null ? '' : o.shipping_fee_cent);
+  if (!c) return 0;
+  return /[.,]/.test(c) ? num(c) || 0 : (parseInt(c, 10) || 0) / 100;
+}
+
 async function envioPara(productId, skuId, cantidad, desdeEspana) {
   try {
     const j = await negocio('aliexpress.ds.freight.query', { queryDeliveryReq: JSON.stringify({
@@ -274,12 +283,18 @@ async function envioPara(productId, skuId, cantidad, desdeEspana) {
       language: 'es_ES', locale: 'es_ES', source: 'any', currency: 'EUR' }) });
     const ops = (buscarLista(j, 'code') || []).map(o => ({
       code: o.code, empresa: o.company || '', desde: String(o.ship_from_country || '').toUpperCase(),
-      precio: o.free_shipping === true || o.free_shipping === 'true' ? 0 : (num(o.shipping_fee_cent) != null ? num(o.shipping_fee_cent) / 100 : num(o.shipping_fee_format) || 0),
+      precio: o.free_shipping === true || o.free_shipping === 'true' ? 0 : precioEnvio(o),
       dias: num(o.max_delivery_days) || 99
     }));
     if (!ops.length) return null;
-    const preferidas = desdeEspana && ops.some(o => o.desde === 'ES') ? ops.filter(o => o.desde === 'ES') : ops;
-    return preferidas.sort((a, b) => a.precio - b.precio || a.dias - b.dias)[0];
+    if (desdeEspana) {
+      const es = ops.filter(o => o.desde === 'ES');
+      // variante de almacén en España sin opción española en la respuesta: no se fuerza ninguna forma de envío
+      // (AliExpress usa la de esa variante) para no acabar enviándolo desde China
+      if (!es.length) return { code: null, empresa: '', desde: 'ES', precio: Math.min(...ops.map(o => o.precio)), dias: Math.min(...ops.map(o => o.dias)), incierto: true };
+      return es.sort((a, b) => a.precio - b.precio || a.dias - b.dias)[0];
+    }
+    return ops.sort((a, b) => a.precio - b.precio || a.dias - b.dias)[0];
   } catch (e) { return null; }
 }
 
@@ -294,7 +309,7 @@ async function crearPedido({ ref, cliente, direccion, telefono, lineas, pagar = 
     if (!sku.attr && ae.variantes > 1) throw new Error(`No encuentro la variante de «${d.nombre.slice(0, 50)}» en AliExpress`);
     if (sku.stock != null && sku.stock < l.cantidad) throw new Error(`«${d.nombre.slice(0, 50)}» ya no tiene stock suficiente en AliExpress`);
     const env = await envioPara(ae.product_id, sku.id, l.cantidad, sku.espana);
-    items.push({ product_id: Number(ae.product_id), product_count: l.cantidad, sku_attr: sku.attr || '', logistics_service_name: env ? env.code : undefined, order_memo: '' });
+    items.push({ product_id: Number(ae.product_id), product_count: l.cantidad, sku_attr: sku.attr || '', logistics_service_name: env && env.code ? env.code : undefined, order_memo: '' });
     coste += (sku.precio || 0) * l.cantidad + (env ? env.precio : 0) + (desdeUE(sku, env) ? 0 : TASAS_FUERA_UE);
   }
   const tel = String(telefono || '').replace(/[^\d+]/g, '');
@@ -339,4 +354,4 @@ async function estadoPedido(orderId) {
   return { estado, seguimiento: segs.filter(s => s.numero) };
 }
 
-module.exports = { estadoPedido, crearPedido, provinciaDe, lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };
+module.exports = { TASAS_FUERA_UE, estadoPedido, crearPedido, provinciaDe, lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };

@@ -378,7 +378,8 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
+    <div id="compRes"></div>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
     <div class="card" style="padding:12px 18px">
@@ -403,6 +404,7 @@ function pintarLista() {
   $('#filtro').value = filtro;
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
+  if ($('#compAE')) $('#compAE').onclick = () => comprobarAE([]);
   if ($('#sinTachAE')) $('#sinTachAE').onclick = async () => {
     if (!confirm('El «precio original» de AliExpress suele estar inflado y en España el precio tachado tiene que ser el más bajo que hayas tenido en los últimos 30 días. ¿Quito el precio tachado de todos los productos de AliExpress?')) return;
     try {
@@ -434,6 +436,34 @@ function pintarLista() {
 
 /* ---------- Importar ---------- */
 /* ---------- AliExpress (API oficial de dropshipping) ---------- */
+async function comprobarAE(ocultar) {
+  const box = $('#compRes'), b = $('#compAE'); if (!box) return;
+  if (b) { b.disabled = true; b.textContent = 'Comprobando en AliExpress… (hasta 1 minuto)'; }
+  box.innerHTML = '<div class="msg info" style="margin-bottom:12px">Leyendo cada producto en AliExpress: desde dónde se envía, envío, aranceles y beneficio…</div>';
+  try {
+    const r = await fetch('/api/admin?a=aliexpress&op=comprobar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ ocultar }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido comprobar');
+    if (ocultar.length) { await cargar(); }
+    const fila = f => `<tr><td style="padding:6px 8px">${esc(String(f.nombre).slice(0, 70))}</td><td style="padding:6px 8px;white-space:nowrap">${f.espana ? '🇪🇸 España' : f.fueraUE ? '🌏 Fuera UE' : esc(f.desde || '¿?')}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${f.coste != null ? eur(f.coste) : '—'}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${eur(f.precio)}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;font-weight:700;color:${f.beneficio > 0 ? 'var(--ok)' : 'var(--err)'}">${f.beneficio != null ? eur(f.beneficio) : '—'}</td></tr>`;
+    pintar();
+    const box2 = $('#compRes'); if (!box2) return;
+    box2.innerHTML = `<div class="card stack" style="margin-bottom:14px">
+      <h2 style="font-size:19px">Comprobación de productos de AliExpress</h2>
+      ${d.ocultados ? `<div class="msg ok">${d.ocultados} producto${d.ocultados === 1 ? '' : 's'} pasado${d.ocultados === 1 ? '' : 's'} a borrador.</div>` : ''}
+      <div class="small">${d.revisados} de ${d.total} revisados${d.incompleto ? ' (vuelve a pulsar para revisar el resto)' : ''}${d.sinLeer ? ` · ${d.sinLeer} sin poder leer` : ''}</div>
+      <div class="row" style="gap:16px;flex-wrap:wrap"><span>🇪🇸 <strong>${d.espana}</strong> desde España</span><span>🌏 <strong>${d.fueraUE}</strong> de fuera de la UE (+6,05 € de aranceles)</span><span>🔴 <strong>${d.perdidas}</strong> con pérdidas</span><span>⛔ <strong>${d.agotados}</strong> agotados</span></div>
+      <div class="small muted">Beneficio aproximado por unidad: precio sin IVA − coste en AliExpress (producto + envío + aranceles) − comisión de Stripe. No incluye lo que cobras de envío al cliente. Los costes se han actualizado.</div>
+      ${d.fueraUE || d.perdidas || d.agotados ? `<div class="row" style="gap:8px;flex-wrap:wrap">
+        ${d.fueraUE ? '<button class="btn b-dark" data-ocu="fueraUE">Pasar a borrador los de fuera de la UE</button>' : ''}
+        ${d.perdidas ? '<button class="btn b-line" data-ocu="perdidas">Pasar a borrador los que dan pérdidas</button>' : ''}
+        ${d.agotados ? '<button class="btn b-line" data-ocu="agotados">Pasar a borrador los agotados</button>' : ''}</div>` : '<div class="msg ok">✅ Todo bien: todos se envían desde la UE y dejan beneficio.</div>'}
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--muted)"><th style="padding:6px 8px">Producto</th><th style="padding:6px 8px">Se envía desde</th><th style="padding:6px 8px;text-align:right">Coste real</th><th style="padding:6px 8px;text-align:right">Tu precio</th><th style="padding:6px 8px;text-align:right">Beneficio</th></tr></thead><tbody>${d.filas.map(fila).join('')}</tbody></table></div>
+    </div>`;
+    box2.querySelectorAll('[data-ocu]').forEach(x => x.onclick = () => { if (confirm('Pasarán a borrador (no se borran, puedes revisarlos y volver a publicarlos). ¿Seguimos?')) comprobarAE([x.dataset.ocu]); });
+  } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; if (b) { b.disabled = false; b.textContent = '🔎 Comprobar productos de AliExpress'; } }
+}
+
 let AE_EST = null;
 async function pintarAE() {
   const c = $('#aeCard'); if (!c) return;
