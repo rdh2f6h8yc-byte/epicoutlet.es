@@ -51,7 +51,7 @@ function precioCon(aj, coste, cat) {
 
 // Acciones sobre los productos que elijas tras comprobar: pasar a borrador o recalcular el precio con el coste real
 async function aplicar({ accion, ids }) {
-  ids = (ids || []).map(Number).filter(n => n > 0);
+  ids = (ids || []).map(String).filter(x => /^[0-9a-f-]{8,40}$/i.test(x));   // los productos tienen id UUID
   if (!ids.length) return { ok: true, hechos: 0 };
   if (accion === 'borrador') {
     for (let k = 0; k < ids.length; k += 150) await db(`productos?id=in.(${ids.slice(k, k + 150).join(',')})`, { method: 'PATCH', body: JSON.stringify({ publicado: false }) });
