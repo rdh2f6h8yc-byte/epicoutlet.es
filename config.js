@@ -8,6 +8,6 @@ const EO_CONFIG = {
   gaId: 'GTM-WSS79PD9',  // Etiqueta de Google (GTM-XXXXXXX) o ID de medición de Analytics (G-XXXXXXXXXX). Vacío = sin Analytics ni aviso de cookies
   // true = la tienda no muestra ningún producto ni deja comprar, y no se revisa ni se importa nada del proveedor.
   // Los productos NO se borran: para volver a abrir, pon false y súbelo.
-  catalogoPausado: true
+  catalogoPausado: false
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = EO_CONFIG;

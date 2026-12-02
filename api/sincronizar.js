@@ -62,6 +62,7 @@ async function importarNovedades(inicio) {
     let nuevos = 0;
     try {
       const u = new URL(a.url);
+      if (/(^|\.)outlet-pc\./i.test(u.hostname)) continue;   // proveedor que no permite revender
       const r = await conTiempo(a.url, { headers: { 'User-Agent': UA } });
       if (!r.ok) continue;
       const sb = shopifyBase(await r.text(), a.url); if (!sb) continue;
@@ -180,6 +181,10 @@ module.exports = async (req, res) => {
     }
     if (oculto && p.stock === 0) {
       await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ stock: oculto }) });
+      R.vuelven.push({ id: p.id, nombre });
+    } else if (info.aliexpress && !(p.stock > 0) && info.stock > 0) {
+      // AliExpress tiene stock: si en la tienda se quedó a 0 por una venta, se repone
+      await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ stock: Math.min(5, info.stock) }) });
       R.vuelven.push({ id: p.id, nombre });
     }
     if (oculto) delete S.ocultados[p.id];

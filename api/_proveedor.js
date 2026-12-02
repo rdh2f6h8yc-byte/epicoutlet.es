@@ -33,6 +33,12 @@ async function pedirJS(url) {
 }
 async function leerProveedor(url) {
   const u = new URL(url);
+  // AliExpress: API oficial de dropshipping (si no está conectado o falla, no se toca nada)
+  const AE = require('./_aliexpress.js');
+  if (AE.esAliExpress(u)) {
+    try { const d = await AE.producto(u); return { disponible: !!d.disponible, precio: d.precio, stock: d.aliexpress ? d.aliexpress.stock : null, aliexpress: true }; }
+    catch (e) { return null; }
+  }
   const handle = (u.pathname.match(/\/products\/([^/?#]+)/) || [])[1];
   if (handle) {
     const sb = await baseDe(u.origin);
