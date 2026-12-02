@@ -109,7 +109,7 @@ function idDeUrl(u) {
   const m = u.pathname.match(/\/item\/(?:[^/]*?)(\d{6,})\.html/) || u.href.match(/[?&](?:productId|product_id|itemId)=(\d{6,})/);
   return m ? m[1] : null;
 }
-const lista = x => Array.isArray(x) ? x : x && typeof x === 'object' ? (Object.values(x).find(Array.isArray) || []) : [];
+const comoLista = x => Array.isArray(x) ? x : x && typeof x === 'object' ? (Object.values(x).find(Array.isArray) || []) : [];
 const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : null; };
 const texto = html => String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n')
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
@@ -141,8 +141,8 @@ async function producto(url) {
     .map(s => s.replace(/^http:/, 'https:'));
 
   // Variantes: precio, stock y desde dónde se envía
-  const skus = lista(r.ae_item_sku_info_dtos).map(s => {
-    const props = lista(s.ae_sku_property_dtos).map(p => ({ n: p.sku_property_name || '', v: p.property_value_definition_name || p.sku_property_value || '' }));
+  const skus = comoLista(r.ae_item_sku_info_dtos).map(s => {
+    const props = comoLista(s.ae_sku_property_dtos).map(p => ({ n: p.sku_property_name || '', v: p.property_value_definition_name || p.sku_property_value || '' }));
     const desde = (props.find(p => /ships? from|enviar desde|env[ií]o desde|lugar de env/i.test(p.n)) || {}).v || '';
     return {
       id: s.sku_id, attr: s.sku_attr || s.id || '', precio: num(s.offer_sale_price) || num(s.sku_price), pvp: num(s.sku_price),
@@ -157,13 +157,13 @@ async function producto(url) {
   const elegido = (deEspana.length ? deEspana : conStock.length ? conStock : skus).sort((a, b) => a.precio - b.precio)[0] || {};
 
   const caracteristicas = {};
-  for (const p of lista(r.ae_item_properties)) { if (p.attr_name && p.attr_value && !/^(none|no brand|ninguno|other|otro)$/i.test(String(p.attr_value).trim()) && Object.keys(caracteristicas).length < 20) caracteristicas[String(p.attr_name).slice(0, 60)] = String(p.attr_value).slice(0, 200); }
+  for (const p of comoLista(r.ae_item_properties)) { if (p.attr_name && p.attr_value && !/^(none|no brand|ninguno|other|otro)$/i.test(String(p.attr_value).trim()) && Object.keys(caracteristicas).length < 20) caracteristicas[String(p.attr_name).slice(0, 60)] = String(p.attr_value).slice(0, 200); }
   if (elegido.nombre) caracteristicas['Variante'] = elegido.nombre;
   if (elegido.desde) caracteristicas['Se envía desde'] = elegido.espana ? 'España' : elegido.desde;
   const log = r.logistics_info_dto || {};
   if (log.delivery_time) caracteristicas['Plazo de entrega'] = `${log.delivery_time} días`;
 
-  const marca = (lista(r.ae_item_properties).find(p => /^(brand name|marca)$/i.test(p.attr_name || '')) || {}).attr_value || '';
+  const marca = (comoLista(r.ae_item_properties).find(p => /^(brand name|marca)$/i.test(p.attr_name || '')) || {}).attr_value || '';
   return {
     tipo: 'producto', url: `https://es.aliexpress.com/item/${id}.html`, proveedor: 'aliexpress',
     nombre: String(base.subject || '').trim(), precio: elegido.precio || null, pvp: elegido.pvp && elegido.pvp > (elegido.precio || 0) ? elegido.pvp : null,
@@ -173,4 +173,68 @@ async function producto(url) {
   };
 }
 
-module.exports = { configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };
+/* ---------- listas: búsquedas y categorías de AliExpress ---------- */
+// Admite enlaces de búsqueda (…/w/wholesale-auriculares.html?shipFromCountry=ES) y de categoría
+// (…/category/100005062/…html). Devuelve 50 productos por página; el detalle de cada uno se lee al importar.
+function busquedaDeUrl(u) {
+  const q = u.searchParams;
+  let palabra = q.get('SearchText') || q.get('searchText') || q.get('keywords') || q.get('q') || '';
+  const w = u.pathname.match(/\/w\/wholesale-([^/]+?)\.html/i);
+  if (!palabra && w) palabra = decodeURIComponent(w[1]).replace(/[-+]/g, ' ');
+  const c = u.pathname.match(/\/category\/(\d+)/i);
+  const cat = q.get('categoryId') || q.get('catId') || (c ? c[1] : '');
+  if (!palabra && c) { const n = u.pathname.match(/\/category\/\d+\/([^/.]+)\.html/i); if (n) palabra = decodeURIComponent(n[1]).replace(/[-+]/g, ' '); }
+  return { palabra: palabra.trim(), cat, desde: (q.get('shipFromCountry') || '').toUpperCase(), pagina: Math.max(1, parseInt(q.get('_p'), 10) || 1) };
+}
+// busca en cualquier parte de la respuesta la lista de productos (los nombres de campo varían)
+function productosDe(o, prof = 0) {
+  if (!o || typeof o !== 'object' || prof > 7) return null;
+  if (Array.isArray(o)) {
+    if (o.length && o.every(x => x && typeof x === 'object') && o.some(x => x.itemId || x.item_id || x.product_id || x.productId)) return o;
+    for (const x of o) { const r = productosDe(x, prof + 1); if (r) return r; }
+    return null;
+  }
+  for (const v of Object.values(o)) { const r = productosDe(v, prof + 1); if (r) return r; }
+  return null;
+}
+function totalDe(o, prof = 0) {
+  if (!o || typeof o !== 'object' || prof > 6) return null;
+  for (const [k, v] of Object.entries(o)) {
+    if (/^(totalCount|total_count|total_record_count|totalResults)$/i.test(k) && isFinite(+v)) return +v;
+    const r = typeof v === 'object' ? totalDe(v, prof + 1) : null; if (r != null) return r;
+  }
+  return null;
+}
+const POR_PAGINA = 50;
+async function lista(url) {
+  const b = busquedaDeUrl(url);
+  if (!b.palabra && !b.cat) throw new Error('Pega el enlace de un producto, de una búsqueda (es.aliexpress.com/w/wholesale-...) o de una categoría de AliExpress.');
+  const j = await negocio('aliexpress.ds.text.search', {
+    keyWord: b.palabra || undefined, categoryId: b.cat || undefined, local: 'es_ES', countryCode: 'ES', currency: 'EUR',
+    sortBy: 'orders,desc', pageSize: POR_PAGINA, pageIndex: b.pagina
+  });
+  const filas = productosDe(j) || [];
+  const total = totalDe(j);
+  const productos = filas.map(x => {
+    const id = String(x.itemId || x.item_id || x.product_id || x.productId || '').replace(/\D/g, '');
+    const foto = x.itemMainPic || x.item_main_pic || x.product_main_image_url || x.imageUrl || '';
+    return {
+      url: `https://es.aliexpress.com/item/${id}.html`,
+      nombre: String(x.title || x.product_title || x.subject || '').trim(),
+      precio: num(x.targetSalePrice || x.salePrice || x.target_sale_price || x.sale_price || x.app_sale_price),
+      pvp: num(x.targetOriginalPrice || x.originalPrice || x.target_original_price || x.original_price),
+      imagenes: foto ? [String(foto).replace(/^\/\//, 'https://').replace(/^http:/, 'https:')] : [],
+      disponible: true, estado: 'Nuevo'
+    };
+  }).filter(p => /\d{6,}/.test(p.url) && p.nombre);
+  const sig = new URL(url.href); sig.searchParams.set('_p', String(b.pagina + 1));
+  return {
+    tipo: 'lista', completos: false, proveedor: 'aliexpress', origen: 'https://es.aliexpress.com', url: url.href, pagina: b.pagina,
+    titulo: `AliExpress: ${b.palabra || 'categoría ' + b.cat}${b.desde === 'ES' ? ' (envío desde España)' : ''}`,
+    soloEspana: b.desde === 'ES',
+    hayMas: total != null ? b.pagina * POR_PAGINA < total : productos.length >= POR_PAGINA - 5,
+    siguiente: sig.href, total, productos
+  };
+}
+
+module.exports = { lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };

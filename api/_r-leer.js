@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
   if (!u) return res.status(400).json({ error: 'El enlace no es válido.' });
   const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
   if (AE.esAliExpress(u)) {   // AliExpress: API oficial de dropshipping (no se lee la web)
-    try { return res.status(200).json(await AE.producto(u)); }
+    try { return res.status(200).json(AE.idDeUrl(u) || /^(a|s\.click)\./i.test(u.hostname) ? await AE.producto(u) : await AE.lista(u)); }
     catch (e) { return res.status(502).json({ error: e.message || 'No he podido leer el producto de AliExpress.' }); }
   }
   try {

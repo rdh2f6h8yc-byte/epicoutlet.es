@@ -994,7 +994,8 @@ const normUrl = u => { try { const x = new URL(u); return (x.hostname.replace(/^
 const hostDe = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 function abrirLote(d) {
   LOTE = { titulo: d.titulo || 'Productos', origen: d.origen, url: d.url, pagina: d.pagina || 1, hayMas: d.hayMas, siguiente: d.siguiente, completos: d.completos,
-    productos: [], q: '', soloSel: false, corriendo: false, opt: { cat: 'auto', estado: 'auto', stock: 1, fotos: 4, copiar: true, publicar: false, agotados: false } };
+    productos: [], q: '', soloSel: false, corriendo: false, ae: d.proveedor === 'aliexpress',
+    opt: { cat: 'auto', estado: 'auto', stock: 1, fotos: 4, copiar: true, publicar: false, agotados: false, soloEspana: d.proveedor === 'aliexpress' } };
   anadirLote(d.productos || []);
   ed = null; vista = 'lote'; window.scrollTo(0, 0); pintar();
 }
@@ -1033,6 +1034,7 @@ function pintarLote() {
       <label class="check"><input type="checkbox" id="oCopiar" ${o.copiar ? 'checked' : ''}>Copiar las fotos a mi tienda (más lento, pero no dependes del proveedor)</label>
       <label class="check"><input type="checkbox" id="oPub" ${o.publicar ? 'checked' : ''}>Publicarlos directamente (si no, quedan como borrador)</label>
       <label class="check"><input type="checkbox" id="oAgot" ${o.agotados ? 'checked' : ''}>Mostrar también los agotados</label>
+      ${L.ae ? `<label class="check"><input type="checkbox" id="oEsp" ${o.soloEspana ? 'checked' : ''}>Importar solo los que se envían desde España (los que vienen de China se saltan)</label>` : ''}
       ${bloqueAutoLote()}
       <div class="small">Precio de venta: coste + ${esc(AJ.margen)} % ${esc(ivaTxt())}${AJ.usarPvp ? ' · PVP del proveedor como precio tachado' : ''}. <a href="#" id="irAj" style="font-weight:600">Cambiar en Ajustes</a></div>
     </div>
@@ -1053,7 +1055,8 @@ function pintarLote() {
             <div class="small">${esc(estadoLote(p))} · ${esc(catNombre(c))}${p.ya ? ' · <strong>Ya importado</strong>' : ''}${p.disponible === false ? ' · <strong>Agotado</strong>' : ''}</div>
           </div>
         </label>`; }).join('') || '<div class="empty">Ningún producto coincide.</div>'}
-      ${L.hayMas ? `<button class="btn b-line full" id="masLote" style="margin-top:12px" ${L.corriendo ? 'disabled' : ''}>Cargar más productos de esta categoría</button>` : ''}
+      ${L.hayMas ? `<button class="btn b-line full" id="masLote" style="margin-top:12px" ${L.corriendo ? 'disabled' : ''}>Cargar más productos de esta categoría</button>
+        <button class="btn b-line full" id="todasLote" style="margin-top:8px" ${L.corriendo ? 'disabled' : ''}>Cargar todas las páginas (hasta ${LIMITE_LOTE} productos)</button>` : ''}
     </div>
     <div class="sticky-save">
       ${L.corriendo ? '<button class="btn b-danger" id="pararLote">Parar</button>' : `<button class="btn b-brand" id="impLote" ${nSel ? '' : 'disabled'}>Importar ${nSel} producto${nSel === 1 ? '' : 's'}</button>`}
@@ -1071,6 +1074,8 @@ function pintarLote() {
   $('#oCopiar').onchange = e => { o.copiar = e.target.checked; };
   $('#oPub').onchange = e => { o.publicar = e.target.checked; };
   $('#oAgot').onchange = e => { o.agotados = e.target.checked; re(); };
+  if ($('#oEsp')) $('#oEsp').onchange = e => { o.soloEspana = e.target.checked; };
+  if ($('#todasLote')) $('#todasLote').onclick = cargarTodasLote;
   $('#qLote').oninput = e => { L.q = e.target.value; const pos = e.target.selectionStart; re(); const q = $('#qLote'); q.focus(); q.setSelectionRange(pos, pos); };
   $('#selTodos').onclick = () => { L.productos.filter(visibleLote).forEach(p => { if (!p.ya && p.precio > 0) p.sel = true; }); re(); };
   $('#selNinguno').onclick = () => { L.productos.filter(visibleLote).forEach(p => p.sel = false); re(); };
@@ -1083,15 +1088,32 @@ function pintarLote() {
 function pintarProgreso() {
   const L = LOTE, box = $('#prog'); if (!box || !L) return;
   if (!L.total) { box.innerHTML = ''; return; }
-  const hechos = L.hechos + L.errores.length, pc = Math.round(hechos / L.total * 100);
+  const hechos = L.hechos + L.errores.length + (L.saltados || 0), pc = Math.round(hechos / L.total * 100);
   box.innerHTML = `<div class="card stack">
     <div class="row" style="justify-content:space-between"><strong>${L.corriendo ? 'Importando…' : 'Importación terminada'}</strong><span class="small">${hechos} de ${L.total}</span></div>
     <div style="height:10px;background:var(--soft);border-radius:999px;overflow:hidden"><div style="height:100%;width:${pc}%;background:var(--brand);transition:width .3s"></div></div>
-    <div class="small">${L.hechos} importado${L.hechos === 1 ? '' : 's'}${L.errores.length ? ` · ${L.errores.length} con error` : ''}${L.corriendo ? ' · No cierres esta pantalla' : ''}</div>
+    <div class="small">${L.hechos} importado${L.hechos === 1 ? '' : 's'}${L.saltados ? ` · ${L.saltados} saltados (no se envían desde España o sin stock)` : ''}${L.errores.length ? ` · ${L.errores.length} con error` : ''}${L.corriendo ? ' · No cierres esta pantalla' : ''}</div>
     ${!L.corriendo && L.errores.length ? `<details><summary class="small" style="cursor:pointer">Ver errores</summary><div class="small">${L.errores.map(esc).join('<br>')}</div></details>` : ''}
   </div>`;
 }
 
+const LIMITE_LOTE = 1000;
+async function cargarTodasLote() {
+  const L = LOTE, b = $('#todasLote'); if (b) { b.disabled = true; }
+  let vueltas = 0;
+  try {
+    while (L.hayMas && L.productos.length < LIMITE_LOTE && vueltas < 40 && LOTE === L) {
+      if (b) b.textContent = `Cargando… ${L.productos.length} productos`;
+      const d = L.completos ? await leerUrl(L.url, L.pagina + 1) : await leerUrl(L.siguiente);
+      L.pagina = d.pagina || L.pagina + 1; L.hayMas = d.hayMas; L.siguiente = d.siguiente;
+      const antes = L.productos.length; anadirLote(d.productos || []);
+      if (L.productos.length === antes) L.hayMas = false;
+      vueltas++;
+    }
+  } catch (e) { toast(e.message); }
+  const y = window.scrollY; pintarLote(); window.scrollTo(0, y);
+  toast(`${L.productos.length} productos cargados`);
+}
 async function cargarMasLote() {
   const L = LOTE, b = $('#masLote'); b.disabled = true; b.textContent = 'Cargando…';
   try {
@@ -1108,6 +1130,10 @@ async function importarUno(p) {
   let d = p;
   if (!LOTE.completos) { // tiendas que no son Shopify: leemos la ficha para tener todas las fotos y la descripción
     try { const x = await leerUrl(p.url); if (x.tipo === 'producto') d = { ...p, ...x, precio: x.precio != null ? x.precio : p.precio, imagenes: (x.imagenes || []).length ? x.imagenes : p.imagenes }; } catch (e) {}
+  }
+  if (LOTE.ae && d.aliexpress) {   // AliExpress: se salta lo que no conviene importar
+    if (o.soloEspana && !d.aliexpress.desde_espana) { const e = new Error('se envía desde China'); e.saltar = true; throw e; }
+    if (d.disponible === false) { const e = new Error('sin stock'); e.saltar = true; throw e; }
   }
   const cat = catLote(p), precio = precioSugerido(d.precio, cat);
   if (!precio) throw new Error('el proveedor no muestra precio');
@@ -1136,23 +1162,23 @@ async function importarLote() {
   const L = LOTE, items = L.productos.filter(p => p.sel && !p.ya && visibleLote(p));
   if (!items.length) return;
   if (!confirm(`¿Importar ${items.length} producto${items.length === 1 ? '' : 's'}${L.opt.publicar ? ' y publicarlos' : ' como borrador'}?`)) return;
-  L.corriendo = true; L.parar = false; L.hechos = 0; L.errores = []; L.total = items.length;
+  L.corriendo = true; L.parar = false; L.hechos = 0; L.errores = []; L.saltados = 0; L.total = items.length;
   pintarLote();
   let i = 0;
   const trabajador = async () => {
     while (i < items.length && !L.parar) {
       const p = items[i++];
       try { await importarUno(p); p.ya = true; p.sel = false; L.hechos++; }
-      catch (e) { L.errores.push(`${String(p.nombre).slice(0, 60)}: ${e.message}`); }
+      catch (e) { if (e.saltar) { L.saltados++; p.sel = false; p.saltado = e.message; } else L.errores.push(`${String(p.nombre).slice(0, 60)}: ${e.message}`); }
       pintarProgreso();
     }
   };
   await Promise.all([trabajador(), trabajador(), trabajador()]);
-  L.corriendo = false; L.total = L.hechos + L.errores.length;
+  L.corriendo = false; L.total = L.hechos + L.errores.length + (L.saltados || 0);
   if (L.publicados && L.publicados.length) { avisarBuscadores(L.publicados); L.publicados = []; }
   await cargar();
   if (vista === 'lote' && LOTE === L) { const y = window.scrollY; pintarLote(); window.scrollTo(0, y); }
-  toast(`${L.hechos} producto${L.hechos === 1 ? '' : 's'} importado${L.hechos === 1 ? '' : 's'}${L.errores.length ? `, ${L.errores.length} con error` : ''}`);
+  toast(`${L.hechos} producto${L.hechos === 1 ? '' : 's'} importado${L.hechos === 1 ? '' : 's'}${L.saltados ? `, ${L.saltados} saltados (no se envían desde España o sin stock)` : ''}${L.errores.length ? `, ${L.errores.length} con error` : ''}`);
 }
 
 function abrirEditor(x) { ed = x; window.scrollTo(0, 0); pintar(); }
