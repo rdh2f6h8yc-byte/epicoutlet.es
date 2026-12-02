@@ -998,7 +998,7 @@ function desdeImportado(d) {
   return { ...vacio(), nombre: d.nombre || '', marca: d.marca || '', descripcion: d.descripcion || '', categoria: adivinarCategoria((d.nombre || '') + ' ' + (d.descripcion || '').slice(0, 300)),
     specs: Object.entries(d.caracteristicas || {}).map(([k, x]) => `${k}: ${x}`).join('\n'), estado: ESTADOS.includes(d.estado) ? d.estado : 'Nuevo',
     imagenes: (d.imagenes || []).map(src => ({ src, remota: true })), coste: d.precio != null ? fmtPrecio(d.precio) : '', moneda: d.moneda || '', proveedor: host, origen_url: d.url || '',
-    notas: d.sku ? `Ref. proveedor: ${d.sku}` : '', pvpProv: d.pvp || null, importado: true };
+    notas: [d.sku ? `Ref. proveedor: ${d.sku}` : '', d.fueraUE ? `Viene de fuera de la UE: el coste incluye ${String(d.tasas).replace('.', ',')} € de aranceles y gestión de AliExpress.` : ''].filter(Boolean).join('\n'), pvpProv: d.pvp || null, importado: true };
 }
 function desdeImportadoConPrecio(d) {
   const o = desdeImportado(d);

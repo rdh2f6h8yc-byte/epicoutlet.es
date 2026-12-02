@@ -116,6 +116,10 @@ const texto = html => String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim();
 const ESPANA = /^(es|spain|españa|espana)$/i;
+// Envíos desde fuera de la UE (≤150 €): AliExpress cobra 3 € de arancel + 2 € de gestión por artículo, más IVA (21 %)
+const TASAS_FUERA_UE = Math.round((3 + 2) * 1.21 * 100) / 100;   // 6,05 €
+const PAISES_UE = /^(ES|PT|FR|DE|IT|PL|NL|BE|CZ|AT|IE|SK|HU|RO|BG|GR|SE|DK|FI|LU|SI|HR|EE|LV|LT|MT|CY)$/;
+const desdeUE = (sku, env) => !!(sku && sku.espana) || !!(env && PAISES_UE.test(env.desde || ''));
 
 async function resolverCorto(url) {   // enlaces cortos de la app (a.aliexpress.com/_xxx, s.click…)
   let u = url;
@@ -164,6 +168,7 @@ async function producto(url) {
   // coste real = producto + envío a España (para que el margen también cubra el envío)
   const env = elegido.precio ? await envioPara(id, elegido.id, 1, elegido.espana) : null;
   const log = r.logistics_info_dto || {};
+  const tasas = elegido.precio && !desdeUE(elegido, env) ? TASAS_FUERA_UE : 0;   // aranceles y gestión de aduanas
   if (env && env.dias && env.dias < 99) caracteristicas['Plazo de entrega'] = `${env.dias} días como máximo`;
   else if (log.delivery_time) caracteristicas['Plazo de entrega'] = `${log.delivery_time} días`;
 
@@ -172,8 +177,9 @@ async function producto(url) {
     tipo: 'producto', url: `https://es.aliexpress.com/item/${id}.html`, proveedor: 'aliexpress',
     ventas: num(base.sales_count != null ? base.sales_count : base.order_count != null ? base.order_count : base.lastest_volume) || 0,
     valoracion: num(base.avg_evaluation_rating) || null, opiniones: num(base.evaluation_count) || 0,
-    nombre: String(base.subject || '').trim(), precio: elegido.precio ? Math.round((elegido.precio + (env ? env.precio : 0)) * 100) / 100 : null, pvp: null,
-    envio: env ? { precio: env.precio, dias: env.dias, servicio: env.code, desde: env.desde } : null,   // su «precio original» no vale como precio tachado
+    // coste real = producto + envío + (si viene de fuera de la UE) aranceles y gestión
+    nombre: String(base.subject || '').trim(), precio: elegido.precio ? Math.round((elegido.precio + (env ? env.precio : 0) + tasas) * 100) / 100 : null, pvp: null,
+    envio: env ? { precio: env.precio, dias: env.dias, servicio: env.code, desde: env.desde } : null, tasas, fueraUE: !!tasas,   // su «precio original» no vale como precio tachado
     moneda: 'EUR', imagenes: fotos, descripcion: texto(base.detail || base.mobile_detail).slice(0, 6000), marca: /^(none|no brand|ninguno)$/i.test(marca) ? '' : marca,
     sku: [id, elegido.id].filter(Boolean).join(':'), caracteristicas, estado: 'Nuevo', disponible: (elegido.stock || 0) > 0,
     aliexpress: { product_id: id, sku_id: elegido.id || null, sku_attr: elegido.attr || '', desde_espana: !!elegido.espana, variantes: skus.length, stock: elegido.stock || 0,
@@ -289,7 +295,7 @@ async function crearPedido({ ref, cliente, direccion, telefono, lineas, pagar = 
     if (sku.stock != null && sku.stock < l.cantidad) throw new Error(`«${d.nombre.slice(0, 50)}» ya no tiene stock suficiente en AliExpress`);
     const env = await envioPara(ae.product_id, sku.id, l.cantidad, sku.espana);
     items.push({ product_id: Number(ae.product_id), product_count: l.cantidad, sku_attr: sku.attr || '', logistics_service_name: env ? env.code : undefined, order_memo: '' });
-    coste += (sku.precio || d.precio || 0) * l.cantidad + (env ? env.precio : 0);
+    coste += (sku.precio || 0) * l.cantidad + (env ? env.precio : 0) + (desdeUE(sku, env) ? 0 : TASAS_FUERA_UE);
   }
   const tel = String(telefono || '').replace(/[^\d+]/g, '');
   const movil = tel.replace(/^\+?34/, '').replace(/^\+/, '');
