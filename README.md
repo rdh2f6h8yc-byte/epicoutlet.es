@@ -111,3 +111,8 @@ En `config.js`, `catalogoPausado: true` cierra el catálogo sin borrar nada: la 
 - En Vercel: `ALIEXPRESS_APP_KEY` y `ALIEXPRESS_APP_SECRET` (app de categoría Dropshipping en openservice.aliexpress.com, con «Callback URL» `https://www.epicoutlet.es/admin`).
 - En el panel → Importar → **Conectar AliExpress**: entras con tu cuenta de AliExpress y vuelve al panel conectado. El permiso se guarda en `ajustes` (clave `aliexpress`, solo administrador) y se renueva solo.
 - Después, pega en Importar el enlace de un producto de AliExpress: se lee con `aliexpress.ds.product.get` (envío a España, precios en euros). Si hay una variante que se envía desde España, se elige esa.
+
+## Pedidos de AliExpress
+- Pedido automático al pagar (ver arriba). Cada 3 horas, con la revisión de stock, se mira el estado de los pedidos de AliExpress: si ya tienen seguimiento, el pedido pasa a «enviado» y al cliente le llega el correo con el número; si AliExpress lo cancela o lleva más de 12 h sin pagar, llega un aviso al iPhone.
+- El coste de cada producto de AliExpress incluye el envío a España (aliexpress.ds.freight.query), así el margen también lo cubre.
+- El «precio original» de AliExpress no se usa como precio tachado. Botón en Productos para quitar los tachados ya importados.

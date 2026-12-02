@@ -52,6 +52,16 @@ module.exports = async (req, res) => {
       await db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'aliexpress', valor: aj }) });
       return res.status(200).json({ ok: true, auto: aj.auto !== false, pagarSolo: !!aj.pagarSolo });
     }
+    if (op === 'sintachado' && req.method === 'POST') {   // quita el precio tachado de los productos de AliExpress
+      const { todas } = require('./_srv.js');
+      const ids = (await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id&order=producto_id')).map(x => x.producto_id);
+      let n = 0;
+      for (let k = 0; k < ids.length; k += 150) {
+        const r = await db(`productos?id=in.(${ids.slice(k, k + 150).join(',')})&precio_anterior=not.is.null`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ precio_anterior: null }) });
+        n += (r || []).length;
+      }
+      return res.status(200).json({ ok: true, quitados: n });
+    }
     if (op === 'top' && req.method === 'POST') return res.status(200).json(await marcarTop(Math.min(30, Math.max(4, parseInt(cuerpo(req).n, 10) || 12))));
     if (op === 'pedir' && req.method === 'POST') return res.status(200).json(await pedirEnAliExpress(String(cuerpo(req).id || ''), { manual: true }));
     if (!AE.configurado()) return res.status(400).json({ error: 'Faltan ALIEXPRESS_APP_KEY y ALIEXPRESS_APP_SECRET en Vercel (Settings → Environment Variables). Después vuelve a desplegar.' });

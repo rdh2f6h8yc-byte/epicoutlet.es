@@ -46,4 +46,36 @@ async function pedirEnAliExpress(pedidoId, { manual = false } = {}) {
   }
 }
 
-module.exports = { pedirEnAliExpress };
+// Cada 3 horas (con la revisión de stock): pedidos de AliExpress sin seguimiento → si ya hay número,
+// se pasa el pedido a «enviado» y se manda al cliente el correo con el seguimiento.
+async function seguimientoAliExpress() {
+  if (!AE.configurado()) return { revisados: 0 };
+  const { correoEnviado } = require('./_correo.js');
+  const lista = await db('pedidos?estado=eq.pedido_proveedor&ref_proveedor=like.AE%20*&or=(seguimiento.is.null,seguimiento.eq.)&select=*&order=pagado.asc&limit=25');
+  let enviados = 0;
+  for (const p of lista || []) {
+    const nums = String(p.ref_proveedor).replace(/^AE\s*/, '').split(/[,\s]+/).filter(n => /^\d{6,}$/.test(n));
+    if (!nums.length) continue;
+    const segs = [], estados = [];
+    for (const n of nums) { const e = await AE.estadoPedido(n); estados.push(e.estado); segs.push(...e.seguimiento); }
+    if (segs.length) {
+      const transportista = [...new Set(segs.map(s => s.empresa).filter(Boolean))].join(', ').slice(0, 80) || null;
+      const seguimiento = [...new Set(segs.map(s => s.numero))].join(', ').slice(0, 200);
+      const cambios = { transportista, seguimiento, estado: 'enviado', enviado: new Date().toISOString() };
+      await db(`pedidos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(cambios) });
+      const q = { ...p, ...cambios };
+      if (q.cliente_email) await correoEnviado(q).catch(() => {});
+      await avisar({ titulo: `🚚 Pedido #${p.numero} enviado`, cuerpo: `${transportista || 'Seguimiento'}: ${seguimiento}\nSe ha avisado al cliente por correo.`, url: '/admin' }).catch(() => {});
+      enviados++;
+    } else if (estados.some(e => /CANCEL|CLOSE|FAIL/i.test(e)) && !/cancelado en AliExpress/i.test(p.notas || '')) {
+      await db(`pedidos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ notas: [p.notas, `AliExpress · El pedido aparece cancelado en AliExpress (${ahora()}). Revísalo: vuelve a pedirlo o reembolsa al cliente.`].filter(Boolean).join('\n') }) });
+      await avisar({ titulo: `⚠️ Pedido #${p.numero} cancelado en AliExpress`, cuerpo: 'Vuelve a pedirlo o reembolsa al cliente desde el panel.', url: '/admin' }, true).catch(() => {});
+    } else if (estados.some(e => /WAIT.*PAY|PLACE_ORDER_SUCCESS/i.test(e)) && p.pagado && Date.now() - new Date(p.pagado).getTime() > 12 * 3600e3 && !/recordatorio de pago/i.test(p.notas || '')) {
+      await db(`pedidos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ notas: [p.notas, `AliExpress · Recordatorio de pago enviado (${ahora()}).`].filter(Boolean).join('\n') }) });
+      await avisar({ titulo: `💳 Pedido #${p.numero}: falta pagarlo en AliExpress`, cuerpo: 'Lleva más de 12 h pendiente de pago. Ábrelo en la app de AliExpress → Pedidos → Pendientes de pago.', url: '/admin' }, true).catch(() => {});
+    }
+  }
+  return { revisados: (lista || []).length, enviados };
+}
+
+module.exports = { pedirEnAliExpress, seguimientoAliExpress };

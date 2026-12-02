@@ -161,15 +161,19 @@ async function producto(url) {
   for (const p of comoLista(r.ae_item_properties)) { if (p.attr_name && p.attr_value && !/^(none|no brand|ninguno|other|otro)$/i.test(String(p.attr_value).trim()) && Object.keys(caracteristicas).length < 20) caracteristicas[String(p.attr_name).slice(0, 60)] = String(p.attr_value).slice(0, 200); }
   if (elegido.nombre) caracteristicas['Variante'] = elegido.nombre;
   if (elegido.desde) caracteristicas['Se envía desde'] = elegido.espana ? 'España' : elegido.desde;
+  // coste real = producto + envío a España (para que el margen también cubra el envío)
+  const env = elegido.precio ? await envioPara(id, elegido.id, 1, elegido.espana) : null;
   const log = r.logistics_info_dto || {};
-  if (log.delivery_time) caracteristicas['Plazo de entrega'] = `${log.delivery_time} días`;
+  if (env && env.dias && env.dias < 99) caracteristicas['Plazo de entrega'] = `${env.dias} días como máximo`;
+  else if (log.delivery_time) caracteristicas['Plazo de entrega'] = `${log.delivery_time} días`;
 
   const marca = (comoLista(r.ae_item_properties).find(p => /^(brand name|marca)$/i.test(p.attr_name || '')) || {}).attr_value || '';
   return {
     tipo: 'producto', url: `https://es.aliexpress.com/item/${id}.html`, proveedor: 'aliexpress',
     ventas: num(base.sales_count != null ? base.sales_count : base.order_count != null ? base.order_count : base.lastest_volume) || 0,
     valoracion: num(base.avg_evaluation_rating) || null, opiniones: num(base.evaluation_count) || 0,
-    nombre: String(base.subject || '').trim(), precio: elegido.precio || null, pvp: elegido.pvp && elegido.pvp > (elegido.precio || 0) ? elegido.pvp : null,
+    nombre: String(base.subject || '').trim(), precio: elegido.precio ? Math.round((elegido.precio + (env ? env.precio : 0)) * 100) / 100 : null, pvp: null,
+    envio: env ? { precio: env.precio, dias: env.dias, servicio: env.code, desde: env.desde } : null,   // su «precio original» no vale como precio tachado
     moneda: 'EUR', imagenes: fotos, descripcion: texto(base.detail || base.mobile_detail).slice(0, 6000), marca: /^(none|no brand|ninguno)$/i.test(marca) ? '' : marca,
     sku: [id, elegido.id].filter(Boolean).join(':'), caracteristicas, estado: 'Nuevo', disponible: (elegido.stock || 0) > 0,
     aliexpress: { product_id: id, sku_id: elegido.id || null, sku_attr: elegido.attr || '', desde_espana: !!elegido.espana, variantes: skus.length, stock: elegido.stock || 0,
@@ -226,7 +230,7 @@ async function lista(url) {
       url: `https://es.aliexpress.com/item/${id}.html`,
       nombre: String(x.title || x.product_title || x.subject || '').trim(),
       precio: num(x.targetSalePrice || x.salePrice || x.target_sale_price || x.sale_price || x.app_sale_price),
-      pvp: num(x.targetOriginalPrice || x.originalPrice || x.target_original_price || x.original_price),
+      pvp: null,
       imagenes: foto ? [String(foto).replace(/^\/\//, 'https://').replace(/^http:/, 'https:')] : [],
       disponible: true, estado: 'Nuevo'
     };
@@ -311,4 +315,22 @@ async function crearPedido({ ref, cliente, direccion, telefono, lineas, pagar = 
   return { pedidos: nums, coste: Math.round(coste * 100) / 100 };
 }
 
-module.exports = { crearPedido, provinciaDe, lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };
+// Estado y seguimiento de un pedido de AliExpress
+async function estadoPedido(orderId) {
+  let estado = '', segs = [];
+  try {
+    const j = await negocio('aliexpress.trade.ds.order.get', { single_order_query: JSON.stringify({ order_id: String(orderId) }) });
+    const r = (j.aliexpress_trade_ds_order_get_response || {}).result || j.result || {};
+    estado = String(r.order_status || '');
+    segs = (buscarLista(r, 'logistics_no') || []).map(l => ({ numero: l.logistics_no, empresa: l.logistics_service || l.logistics_company || '' }));
+  } catch (e) {}
+  if (!segs.length) {
+    try {
+      const t = await negocio('aliexpress.ds.order.tracking.get', { ae_order_id: String(orderId), language: 'es_ES' });
+      segs = (buscarLista(t, 'mail_no') || []).map(l => ({ numero: l.mail_no, empresa: l.carrier_name || '' }));
+    } catch (e) {}
+  }
+  return { estado, seguimiento: segs.filter(s => s.numero) };
+}
+
+module.exports = { estadoPedido, crearPedido, provinciaDe, lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };

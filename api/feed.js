@@ -58,8 +58,8 @@ ${imgs.slice(1, 11).map(u => `<g:additional_image_link>${xml(u)}</g:additional_i
 <g:condition>${CONDICION[p.estado] || 'new'}</g:condition>
 ${p.marca ? `<g:brand>${xml(p.marca)}</g:brand>` : ''}
 ${gtin ? `<g:gtin>${gtin}</g:gtin>` : '<g:identifier_exists>no</g:identifier_exists>'}
-<g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Outlet')}</g:product_type>
-${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 3-7 días</g:service><g:price>${precio(coste)}</g:price></g:shipping>` : ''}
+<g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Otros')}</g:product_type>
+${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 3-7 días</g:service><g:price>${precio(coste)}</g:price><g:min_transit_time>3</g:min_transit_time><g:max_transit_time>7</g:max_transit_time></g:shipping>` : ''}
 </item>`.replace(/\n\n+/g, '\n');
   });
 
@@ -70,7 +70,7 @@ ${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 3-7
 <channel>
 <title>EpicOutlet.es</title>
 <link>${SITIO}/</link>
-<description>Productos de EpicOutlet.es: liquidaciones, sobrestock y reprecintados</description>
+<description>Productos de EpicOutlet.es: tecnología, gadgets y regalos</description>
 ${items.join('\n')}
 </channel>
 </rss>`);

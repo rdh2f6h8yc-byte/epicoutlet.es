@@ -129,7 +129,7 @@ async function correoEntregado(p) {
     <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 14px">Tu pedido <strong>#${p.numero}</strong> ya está entregado. Esperamos que lo disfrutes.</p>
     <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 14px">Si algo no está bien, respóndenos a este correo y lo solucionamos. Tienes <strong>14 días</strong> para devolverlo si no te convence.</p>
     ${tablaLineas(p)}
-    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:20px 0 16px">Cada día entran nuevas liquidaciones y productos reprecintados a precio de outlet. ¡Te esperamos!</p>
+    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:20px 0 16px">Cada semana añadimos productos nuevos. ¡Te esperamos!</p>
     <p style="margin:0 0 8px">${boton(`${SITIO}/coleccion/novedades`, 'Ver las novedades')}</p>`);
   const r = await enviar({ para: p.cliente_email, asunto: `¡Gracias por tu compra! Pedido #${p.numero} entregado`, html,
     texto: `Tu pedido #${p.numero} ya está entregado. Gracias por comprar en EpicOutlet.es.` });
@@ -157,7 +157,7 @@ async function correoReembolso(p, importe, motivo, rect) {
 async function correoCarrito(p, urlRecuperar) {
   const html = marco('Tu carrito te espera', `
     <h1 style="font-size:24px;margin:0 0 8px">¿Se te olvidó algo?</h1>
-    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 16px">Hola${nombre1(p) ? ' ' + nombre1(p) : ''}, dejaste esto a medias en EpicOutlet.es. Son unidades limitadas de outlet y pueden agotarse pronto.</p>
+    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 16px">Hola${nombre1(p) ? ' ' + nombre1(p) : ''}, dejaste esto a medias en EpicOutlet.es. El stock es limitado y puede agotarse pronto.</p>
     ${tablaLineas(p)}
     <p style="margin:20px 0 8px">${boton(urlRecuperar || `${SITIO}/carrito`, 'Terminar mi compra')}</p>`,
     'Recibes este correo porque aceptaste recibir comunicaciones de EpicOutlet.es al iniciar el pago. Si no quieres más, respóndenos y te damos de baja. ');

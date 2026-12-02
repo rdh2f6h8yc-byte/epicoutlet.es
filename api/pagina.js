@@ -17,7 +17,7 @@ const REGALO_SI = /auricular|laptop|notebook|all-in-one|omnibook|surface|cascos|
 const REGALO_NO = /cargador(?! inal)|bater[ií]a(?! externa)|mantel|essential wired|cable|adaptador|separador|procesador|memoria ram|ddr\d|placa base|fuente de alimentaci|disipador|ventilador|pasta t[eé]rmica|repuesto|recambio|tornillo|bisagra|picotazo|golpead|ara[ñn]azo|p[ií]xel en pantalla|sin teclado|sin s ?pen|bater[ií]a \d+ ?%?|teclado (?:portugu|ingl|franc|alem|ital)|layout uk|us intl|qwerty portugu|malet[ií]n|mochila|funda|bolsa|tote bag|base de refrigeraci|soporte|router|\bperros?\b|\bgatos?\b|mascota|arenero|juguete|for business/i;
 const esRegalo = p => ['tecnologia', 'navidad'].includes(claveCol(p.categoria || '')) && REGALO_SI.test(p.nombre || '') && !REGALO_NO.test(p.nombre || '') && Number(p.precio) >= 10 && Number(p.precio) <= 1500;
 const INFO = {
-  historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: productos interesantes a precio de outlet, de liquidaciones, sobrestock y devoluciones.'],
+  historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: tecnología, gadgets y regalos a buen precio, con envío a toda España.'],
   contacto: ['Contacto', 'Escríbenos sobre pedidos, productos, envíos o devoluciones. Te respondemos de lunes a viernes de 9:00 a 17:00.'],
   faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, envíos en 3–7 días, devoluciones en 14 días y formas de pago.'],
   envios: ['Política de envíos', 'Enviamos a toda España con entrega en 3 a 7 días laborables. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
@@ -29,7 +29,7 @@ const INFO = {
   cookies: ['Política de cookies', 'Qué cookies usa EpicOutlet.es y cómo puedes gestionarlas.']
 };
 const CONDICION = { 'Nuevo': 'NewCondition', 'Liquidación': 'NewCondition', 'Caja abierta': 'UsedCondition', 'Reprecintado': 'RefurbishedCondition' };
-const ESTADO_TXT = { 'Nuevo': 'Nuevo, precintado de fábrica', 'Caja abierta': 'Nuevo, embalaje abierto', 'Reprecintado': 'Revisado y reprecintado', 'Liquidación': 'Últimas unidades' };
+const ESTADO_TXT = { 'Nuevo': 'Nuevo', 'Caja abierta': 'Nuevo, embalaje abierto', 'Reprecintado': 'Revisado y reprecintado', 'Liquidación': 'Últimas unidades' };
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const json = o => JSON.stringify(o).replace(/</g, '\\u003c');
@@ -140,8 +140,8 @@ async function paginaColeccion(clave) {
   if (!nombre || (!lista.length && !ESPECIALES[clave])) return noEncontrado('Colección no encontrada', 'Esta colección no existe o todavía no tiene productos.');
   const url = `${SITIO}/coleccion/${encodeURIComponent(clave)}`;
   const max = Math.max(0, ...lista.map(pct));
-  const titulo = clave === 'todo' ? 'Todos los productos de outlet | EpicOutlet.es' : `${nombre} a precio de outlet${max >= 10 ? ` (hasta −${max} %)` : ''} | EpicOutlet.es`;
-  const descripcion = recorta(`${nombre} con descuentos de outlet: ${lista.length} producto${lista.length === 1 ? '' : 's'} de liquidaciones, sobrestock y reprecintados${max >= 10 ? `, hasta −${max} %` : ''}. Estado indicado en cada producto. Envío en 3–7 días.`, 160);
+  const titulo = clave === 'todo' ? 'Todos los productos | EpicOutlet.es' : `${nombre} a buen precio | EpicOutlet.es`;
+  const descripcion = recorta(`${nombre}: ${lista.length} producto${lista.length === 1 ? '' : 's'} nuevo${lista.length === 1 ? '' : 's'} a buen precio. Envío a toda España en 3–7 días, pago seguro y 14 días de devolución.`, 158);
   const cuerpo = `<div class="wrap" style="padding:24px 16px 48px">
   <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <span>${esc(nombre)}</span></nav>
   <h1>${esc(nombre)}</h1>
@@ -169,7 +169,7 @@ function paginaInfo(clave) {
 
 function paginaPrivada(ruta) {
   const t = { carrito: 'Carrito', cuenta: 'Mi cuenta', gracias: '¡Gracias por tu compra!', buscar: 'Buscar' }[ruta] || 'EpicOutlet.es';
-  return montar({ titulo: `${t} | EpicOutlet.es`, descripcion: 'EpicOutlet.es — outlet online.', url: `${SITIO}/${ruta}`, robots: 'noindex, follow' });
+  return montar({ titulo: `${t} | EpicOutlet.es`, descripcion: 'EpicOutlet.es — tecnología, gadgets y regalos a buen precio.', url: `${SITIO}/${ruta}`, robots: 'noindex, follow' });
 }
 
 function noEncontrado(t, d) {

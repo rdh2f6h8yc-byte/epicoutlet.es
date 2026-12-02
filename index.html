@@ -5,13 +5,13 @@
 <script>try{if(new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',month:'numeric'}).format(new Date())==='12'||/[?&]navidad=1/.test(location.search))document.documentElement.classList.add('navidad')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--SEO-->
-<title>EpicOutlet.es — Outlet online: liquidaciones, sobrestock y reprecintados</title>
-<meta name="description" content="Outlet online con liquidaciones de stock, sobrestock, devoluciones y productos reprecintados de marcas que conoces. Estado de cada producto indicado, envío en 3–7 días y 14 días de devolución.">
+<title>EpicOutlet.es — Tecnología, gadgets y regalos a buen precio</title>
+<meta name="description" content="Tecnología, gadgets, accesorios y regalos a precios bajos. Envío a toda España en 3–7 días laborables, pago seguro y 14 días para devolver.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://www.epicoutlet.es/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="EpicOutlet.es — Lo bueno, a precio de outlet">
-<meta property="og:description" content="Liquidaciones, sobrestock y reprecintados de marcas que conoces. Envío en 3–7 días y 14 días de devolución.">
+<meta property="og:title" content="EpicOutlet.es — Lo bueno, a buen precio">
+<meta property="og:description" content="Tecnología, gadgets y regalos a precios bajos. Envío a toda España en 3–7 días y 14 días de devolución.">
 <meta property="og:url" content="https://www.epicoutlet.es/">
 <meta property="og:image" content="https://www.epicoutlet.es/img/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -489,7 +489,7 @@ html.navidad .felices{display:block}
       <form class="search" id="searchForm" role="search">
         <label for="q" class="sr">Buscar productos</label>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B6B73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Busca relojes, juguetes, hogar…" autocomplete="off">
+        <input id="q" type="search" placeholder="Busca auriculares, relojes, gadgets…" autocomplete="off">
         <button type="submit">Buscar</button>
       </form>
       <div class="hact">
@@ -504,7 +504,7 @@ html.navidad .felices{display:block}
         </a>
       </div>
     </div>
-    <div class="desliza"><nav class="cats desliza-c" id="catnav" aria-label="Categorías"><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/liquidaciones" class="hot">Liquidaciones</a></nav><button type="button" class="fl izq" aria-label="Ver anteriores" tabindex="-1"><span>‹</span></button><button type="button" class="fl der" aria-label="Ver más" tabindex="-1"><span>›</span></button></div>
+    <div class="desliza"><nav class="cats desliza-c" id="catnav" aria-label="Categorías"><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/regalos-tech" class="hot">Regalos</a></nav><button type="button" class="fl izq" aria-label="Ver anteriores" tabindex="-1"><span>‹</span></button><button type="button" class="fl der" aria-label="Ver más" tabindex="-1"><span>›</span></button></div>
   </div>
 </header>
 
@@ -515,9 +515,9 @@ html.navidad .felices{display:block}
     <div class="fgrid">
       <div>
         <div class="logo" style="color:#fff;font-size:26px">Epic<b>Outlet</b><small style="color:#A9A9B1">.es</small></div>
-        <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Productos interesantes, precios más bajos y algo nuevo en cada visita. Seleccionamos liquidaciones, sobrestock, devoluciones y reprecintados.</p>
+        <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Tecnología, gadgets y regalos a precios bajos, con algo nuevo cada semana. Envío a toda España y 14 días para devolver.</p>
       </div>
-      <div><h2 class="fh">Tienda</h2><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/liquidaciones">Liquidaciones</a><a href="/info/historia">Nuestra historia</a></div>
+      <div><h2 class="fh">Tienda</h2><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/todo">Todos los productos</a><a href="/info/historia">Nuestra historia</a></div>
       <div><h2 class="fh">Ayuda</h2><a href="/info/faq">Preguntas frecuentes</a><a href="/info/envios">Envíos</a><a href="/info/devoluciones">Devoluciones</a><a href="/info/pagos">Métodos de pago</a><a href="/info/contacto">Contacto</a></div>
       <div><h2 class="fh">Legal</h2><a href="/info/aviso-legal">Aviso legal</a><a href="/info/terminos">Términos y condiciones</a><a href="/info/privacidad">Privacidad</a><a href="/info/cookies">Cookies</a><button type="button" class="flink" onclick="abrirCookies(true)">Configurar cookies</button></div>
     </div>
@@ -570,7 +570,7 @@ const CATS = {
 const LIQ_ICON = 'M20 12 12 20 4 12V4h8l8 8ZM8 8h.01';
 
 const CONDS = {
-  'Nuevo':        { cls: 'c-nuevo', title: 'Precintado de fábrica', text: 'Liquidaciones de stock y sobrestock. Producto sin abrir, con su embalaje original.' },
+  'Nuevo':        { cls: 'c-nuevo', title: 'Producto nuevo', text: 'Producto nuevo y sin usar, con su embalaje original.' },
   'Caja abierta': { cls: 'c-caja',  title: 'Nuevo, embalaje abierto', text: 'Devoluciones sin uso. El producto está completo; la caja puede tener marcas.' },
   'Reprecintado': { cls: 'c-repr',  title: 'Revisado y precintado', text: 'Producto devuelto que se ha comprobado y vuelto a precintar antes de la venta.' },
   'Liquidación':  { cls: 'c-liq',   title: 'Últimas unidades', text: 'Fin de serie al mejor precio. Cuando se acaba, no se repone.' }
@@ -718,7 +718,7 @@ function prepararFlechas() {
 window.addEventListener('resize', () => requestAnimationFrame(prepararFlechas));
 
 function renderCatnav(active) {
-  const links = [['novedades', 'Novedades'], ['top', 'Top ventas'], ['liquidaciones', 'Liquidaciones', 'hot'],
+  const links = [['novedades', 'Novedades'], ['top', 'Top ventas'], ...(enNavidad() ? [['regalos-tech', 'Regalos', 'hot']] : []),
     ...catsVisibles().map(([k, v]) => [k, v.name])];
   $('#catnav').innerHTML = links.map(([k, n, cls]) => `<a href="/coleccion/${k}" class="${cls || ''} ${active === k ? 'on' : ''}">${n}</a>`).join('');
 }
@@ -783,7 +783,7 @@ function bloqueRegalos() {
       <div class="xmas-top">
         <div>
           <span class="pill" style="background:rgba(255,255,255,.14);color:#fff">Regalos de Navidad</span>
-          <h2 id="xmasT">Regalos tech a precio de outlet</h2>
+          <h2 id="xmasT">Regalos tech a buen precio</h2>
           ${aTiempoNavidad()
             ? `<p class="xmas-lim">📦 Pide antes del <strong>${fecha}</strong> y llega antes de Navidad</p><p class="xmas-sub">${diasParaLimite() <= 1 ? '¡Hoy es el último día para que llegue a tiempo!' : `Te quedan <strong>${diasParaLimite()} días</strong> · Envío en 3–7 días laborables a toda España`}</p>`
             : `<p class="xmas-lim">🎁 Ya no llega antes de Navidad, pero sí para Reyes</p><p class="xmas-sub">Envío en 3–7 días laborables a toda España</p>`}
@@ -826,18 +826,18 @@ function pageHome() {
       <div class="hero-main">
         ${document.documentElement.classList.contains('navidad')
           ? `<span class="pill">🎄 Especial Navidad</span>
-        <h1>Regalos buenos,<br>a precio de outlet.</h1>`
-          : `<span class="pill">Tu outlet de confianza</span>
-        <h1>Lo bueno,<br>a precio de outlet.</h1>`}
-        <p>Liquidaciones de stock, sobrestock, devoluciones y productos reprecintados de marcas que conoces. Cada ficha te dice el estado exacto del producto.</p>
+        <h1>Regalos que gustan,<br>a buen precio.</h1>`
+          : `<span class="pill">Tecnología y gadgets</span>
+        <h1>Lo bueno,<br>a buen precio.</h1>`}
+        <p>Tecnología, gadgets, accesorios y regalos elegidos uno a uno, a precios bajos. Envío a toda España, pago seguro y 14 días para devolver.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <a href="/coleccion/todo" class="btn btn-brand">Ver ofertas</a>
-          <a href="#estados" class="btn btn-line" data-scroll>Cómo funciona</a>
+          <a href="#como" class="btn btn-line" data-scroll>Cómo funciona</a>
         </div>
       </div>
       <div class="hero-side">
         <div class="drop">
-          <div id="dropTxt"><div class="k">Próximo drop: el viernes a las 10:00</div><div class="s">Cada viernes, nuevos lotes de outlet. Unidades limitadas.</div></div>
+          <div id="dropTxt"><div class="k">Próximo drop: el viernes a las 10:00</div><div class="s">Cada viernes, productos nuevos en la tienda.</div></div>
           <div class="cd" id="cd"></div>
         </div>
         ${f ? `<a href="/producto/${f.id}" class="feat">
@@ -856,37 +856,41 @@ function pageHome() {
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><strong>Envío a toda España</strong><span>Entrega en 3–7 días laborables</span></div></div>
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><div><strong>Devolución en 14 días</strong><span>Sin dar explicaciones</span></div></div>
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><strong>Pago seguro</strong><span>Tarjeta, Apple Pay, Google Pay</span></div></div>
-      <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Estado siempre indicado</strong><span>Sabes lo que compras</span></div></div>
+      <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Atención en España</strong><span>Te respondemos en 24 h</span></div></div>
     </section>
 
     <section class="blk" style="padding-top:8px">
       <div class="shead"><h2>Compra por categoría</h2><a href="/coleccion/todo" class="link">Ver todo</a></div>
       <div class="catgrid">
         ${catsVisibles().map(([k, c]) => `<a href="/coleccion/${k}" class="cat" style="background:${c.bg}">${icon(c.icon, 44, 1.5)}${c.name}</a>`).join('')}
-        <a href="/coleccion/liquidaciones" class="cat" style="background:#FFF1E7">${icon(LIQ_ICON, 44, 1.5)}Liquidaciones</a>
       </div>
     </section>
 
   </div>
 
-  <section class="states" id="estados">
+  <section class="states" id="como">
     <div class="wrap">
-      <h2 style="font-size:36px">Sabes exactamente lo que compras</h2>
-      <p style="margin:10px 0 0;color:var(--muted);font-size:16px;max-width:640px">Cada producto lleva una etiqueta con su estado real. Sin sorpresas al abrir el paquete.</p>
-      <div class="sgrid">${Object.entries(CONDS).map(([k, c]) => `<div>${condTag(k)}<h3>${c.title}</h3><p>${c.text}</p></div>`).join('')}</div>
+      <h2 style="font-size:36px">Cómo funciona</h2>
+      <p style="margin:10px 0 0;color:var(--muted);font-size:16px;max-width:640px">Comprar en EpicOutlet es sencillo y seguro, de principio a fin.</p>
+      <div class="sgrid">
+        <div><span class="cond c-nuevo">1</span><h3>Eliges y pagas seguro</h3><p>Con tarjeta, Apple Pay, Google Pay o Klarna. Nunca vemos los datos de tu tarjeta.</p></div>
+        <div><span class="cond c-caja">2</span><h3>Preparamos tu pedido</h3><p>Te llega un correo con la confirmación y la factura en cuanto pagas.</p></div>
+        <div><span class="cond c-repr">3</span><h3>Lo recibes en casa</h3><p>Entrega en 3–7 días laborables en toda España, con número de seguimiento.</p></div>
+        <div><span class="cond c-liq">4</span><h3>14 días para devolver</h3><p>Si no te convence, tienes 14 días desde que lo recibes para devolverlo.</p></div>
+      </div>
     </div>
   </section>
 
   <div class="wrap">
     <section class="blk" style="padding-top:56px">
       <div class="promo">
-        <div style="max-width:640px"><h2>Liquidaciones de stock</h2><p>Precios mínimos en fines de serie. Cuando se acaba, se acaba.</p></div>
-        <a href="/coleccion/liquidaciones" class="btn btn-dark">Ver liquidaciones</a>
+        <div style="max-width:640px"><h2>Todo el catálogo</h2><p>Tecnología, gadgets y accesorios a precios bajos. Cada semana, productos nuevos.</p></div>
+        <a href="/coleccion/todo" class="btn btn-dark">Ver todos los productos</a>
       </div>
     </section>
     <section class="blk" style="padding-top:0;padding-bottom:72px">
       <div class="news">
-        <div style="max-width:520px"><h2>Entérate del próximo drop antes que nadie</h2><p>Un correo cuando lleguen lotes nuevos. Nada de spam.</p></div>
+        <div style="max-width:520px"><h2>Entérate de las novedades antes que nadie</h2><p>Un correo cuando lleguen productos nuevos u ofertas. Nada de spam.</p></div>
         <form id="newsForm">
           <label for="email" class="sr">Tu correo electrónico</label>
           <input id="email" class="input" type="email" required placeholder="tu@correo.com">
@@ -902,7 +906,7 @@ function tickCountdown() {
   const d = estadoDrop(), txt = $('#dropTxt');
   if (d.activo) {
     if (txt && !txt.dataset.on) { txt.dataset.on = '1'; txt.innerHTML = '<div class="k">🔥 ¡Drop de esta semana en marcha!</div><div class="s">Novedades recién llegadas. <a href="/coleccion/novedades" style="color:inherit;text-decoration:underline;font-weight:600">Verlas ahora</a></div>'; }
-  } else if (txt && txt.dataset.on) { delete txt.dataset.on; txt.innerHTML = '<div class="k">Próximo drop: el viernes a las 10:00</div><div class="s">Cada viernes, nuevos lotes de outlet. Unidades limitadas.</div>'; }
+  } else if (txt && txt.dataset.on) { delete txt.dataset.on; txt.innerHTML = '<div class="k">Próximo drop: el viernes a las 10:00</div><div class="s">Cada viernes, productos nuevos en la tienda.</div>'; }
   const s = Math.max(0, Math.floor(((d.activo ? d.fin : d.inicio) - Date.now()) / 1000));
   const pad = n => String(n).padStart(2, '0');
   el.setAttribute('aria-label', d.activo ? 'Tiempo que queda del drop' : 'Tiempo para el próximo drop');
@@ -948,9 +952,9 @@ function pageCat(key) {
     </div>
     <div class="layout">
       <aside class="filters" id="filters" aria-label="Filtros">
-        <fieldset><legend>Estado del producto</legend>
-          ${Object.keys(CONDS).map(c => `<label class="check"><input type="checkbox" data-cond="${c}" ${catState.conds.has(c) ? 'checked' : ''}>${c}<em>${base.filter(p => p.cond === c).length}</em></label>`).join('')}
-        </fieldset>
+        ${Object.keys(CONDS).filter(c => base.some(p => p.cond === c)).length > 1 ? `<fieldset><legend>Estado del producto</legend>
+          ${Object.keys(CONDS).filter(c => base.some(p => p.cond === c)).map(c => `<label class="check"><input type="checkbox" data-cond="${c}" ${catState.conds.has(c) ? 'checked' : ''}>${c}<em>${base.filter(p => p.cond === c).length}</em></label>`).join('')}
+        </fieldset>` : ''}
         <fieldset><legend>Precio</legend>
           ${RANGES.map(x => `<button class="rbtn ${catState.range === x[0] ? 'on' : ''}" data-range="${x[0]}" aria-pressed="${catState.range === x[0]}">${x[1]}</button>`).join('')}
         </fieldset>
@@ -1102,11 +1106,10 @@ function deliveryRange() {
 const PAGES = {
   historia: { title: 'Nuestra historia', html: `
     <p class="lead"><strong>Todo empezó con las ganas de dos hermanos de hacer las cosas un poco diferente.</strong></p>
-    <p>Queríamos encontrar productos para <strong>todos los bolsillos</strong> y, al mismo tiempo, aprovechar cada oportunidad para darle a un producto una segunda vida.</p>
-    <p>Así nació EpicOutlet: un lugar donde descubrir productos interesantes vengan de donde vengan, de <a href="/coleccion/liquidaciones" class="link" style="font-size:inherit">liquidaciones de stock</a>, sobrestock, devoluciones, productos reprecintados u otras oportunidades.</p>
-    <p>Creemos que un buen producto no tiene por qué ser inalcanzable solo porque es nuevo, porque viene de un stock sobrante o porque alguien lo devolvió. Lo importante es encontrar <strong>el valor de cada producto</strong> y convertirlo en una oportunidad para alguien.</p>
-    <p>Por eso nuestra oferta cambia constantemente. A veces encontrarás lo que buscabas y otras descubrirás algo en lo que ni siquiera habías pensado.</p>
-    <p>Para nosotros nada se queda en el olvido si puede convertirse en <strong>una buena compra para alguien</strong>. EpicOutlet no va solo de comprar: va de <strong>descubrir, aprovechar oportunidades y pagar menos</strong>.</p>
+    <p>Queríamos una tienda con productos para <strong>todos los bolsillos</strong>: tecnología, gadgets, accesorios y regalos útiles, a precios que no te hagan pensártelo dos veces.</p>
+    <p>Así nació EpicOutlet. Buscamos y probamos productos que nos gustan, los elegimos uno a uno y los ponemos a un <strong>precio justo</strong>, con envío a toda España.</p>
+    <p>Nuestra oferta cambia constantemente. A veces encontrarás lo que buscabas y otras descubrirás algo en lo que ni siquiera habías pensado.</p>
+    <p>Y si algo no va bien, estamos aquí: <strong>te respondemos personalmente</strong> y tienes 14 días para devolver tu compra.</p>
     <p class="lead"><strong>Dos hermanos. Una idea sencilla. Miles de cosas por descubrir.</strong></p>
     <p style="font-family:var(--head);font-size:22px;font-weight:600">EpicOutlet: Descubre. Elige. Ahorra.</p>` },
 
@@ -1134,9 +1137,9 @@ const PAGES = {
   faq: { title: 'Preguntas frecuentes', html: `
     <p class="lead">Aquí tienes las respuestas a las preguntas que más nos hacéis.</p>
     <details open><summary>¿Dónde puedo enviar una pregunta o un problema?</summary><p>Usa nuestro ${contactLink}: indica tu correo, el asunto y el mensaje, y te responderemos lo antes posible. También puedes escribirnos a ${mail}.</p></details>
-    <details><summary>¿Los productos son nuevos o reprecintados?</summary><p>En EpicOutlet encontrarás <strong>productos nuevos</strong> y <strong>reprecintados</strong>. El estado de cada producto aparece en su ficha, para que sepas lo que compras antes de hacer el pedido.</p></details>
-    <details><summary>¿Los productos de liquidación son originales?</summary><p>Sí. Todos los productos son originales y proceden de <strong>liquidaciones de stock, sobrestock, devoluciones y otros canales comerciales</strong>. En cada producto te damos toda la información disponible para que decidas con tranquilidad.</p></details>
-    <details><summary>¿Qué son los productos reprecintados?</summary><p>Son productos cuyo embalaje se ha abierto o que han sido devueltos, y que pueden volver a venderse. <strong>Su estado se indica en la ficha</strong> y cualquier particularidad aparece en la descripción.</p></details>
+    <details><summary>¿Los productos son nuevos?</summary><p>Sí. Todos los productos son <strong>nuevos y sin usar</strong>, con su embalaje.</p></details>
+    <details><summary>¿Desde dónde se envían?</summary><p>Trabajamos con varios proveedores y almacenes. Siempre que podemos, elegimos los que envían desde <strong>almacenes en España o la Unión Europea</strong>, para que llegue antes. El plazo de entrega habitual es de 3 a 7 días laborables.</p></details>
+    <details><summary>¿Tienen garantía?</summary><p>Sí. Los productos tienen la <strong>garantía legal de 3 años</strong> por falta de conformidad. Si algo no funciona como debe, escríbenos y lo solucionamos.</p></details>
     <details><summary>¿Cómo encuentro más información sobre un producto?</summary><p>En la <strong>ficha del producto</strong> tienes la descripción, las características y las imágenes. Si necesitas algo más, escríbenos desde el ${contactLink}.</p></details>
     <details><summary>¿Cuánto tarda en llegar mi pedido?</summary><p>La entrega tarda <strong>de 3 a 7 días laborables</strong> en toda España. Más detalles en la <a href="/info/envios" class="link" style="font-size:inherit">política de envíos</a>.</p></details>
     <details><summary>¿Cómo puedo seguir mi pedido?</summary><p>Cuando enviemos tu pedido recibirás los datos de seguimiento del paquete, si la empresa de mensajería lo permite, para que veas en qué punto está hasta que te llegue.</p></details>
@@ -1145,30 +1148,30 @@ const PAGES = {
 
   envios: { title: 'Política de envíos', html: `
     <p class="lead">Queremos que tu pedido llegue lo antes posible y en perfecto estado.</p>
-    <p>Trabajamos con <strong>varias empresas de mensajería</strong> y, para cada pedido, elegimos la mejor opción según <strong>rapidez, disponibilidad y precio</strong>.</p>
+    <p>Trabajamos con <strong>varios proveedores y empresas de mensajería</strong> y, para cada pedido, elegimos la mejor opción según <strong>rapidez, disponibilidad y precio</strong>. Siempre que podemos, enviamos desde almacenes en España o la Unión Europea.</p>
     <h2>1. ¿Dónde enviamos?</h2><p>Enviamos a <strong>toda España</strong>, también a localidades fuera de las grandes ciudades, según la cobertura de la empresa de mensajería.</p>
     <h2>2. ¿Con qué empresas de mensajería?</h2><p>Podemos usar varias empresas de mensajería según la rapidez, el precio y la disponibilidad del servicio para cada pedido, así que la empresa puede cambiar de un pedido a otro. Según la empresa, puede haber opciones como la entrega en punto de recogida o taquilla.</p>
     <h2>3. ¿Cuánto tarda?</h2><p>El plazo de entrega es de <strong>3 a 7 días laborables</strong> desde la confirmación del pedido. Los fines de semana y los festivos no cuentan como días laborables. En épocas de mucho volumen el plazo puede variar según la capacidad de las empresas de mensajería.</p>
-    <h2>4. ¿Cuánto cuesta el envío?</h2><p><strong>No añadimos ningún coste por encima de lo que nos cobra la empresa de mensajería.</strong> El envío puede ser gratis en algunos pedidos o promociones. Verás el coste final del envío antes de terminar la compra.</p>
+    <h2>4. ¿Cuánto cuesta el envío?</h2><p>Verás el coste del envío en el carrito y antes de pagar, <strong>sin sorpresas</strong>. El envío puede ser gratis a partir de cierto importe o en algunas promociones.</p>
     <h2>5. ¿Hay pedido mínimo?</h2><p><strong>No hay importe mínimo.</strong> Puedes hacer un pedido de cualquier importe mientras haya stock.</p>
-    <h2>6. ¿Y si un producto se agota?</h2><p>Si un producto de tu pedido ya no está disponible por un error de stock o un imprevisto, <strong>te avisaremos</strong> para buscar juntos la mejor solución.</p>
-    <h2>7. ¿Y si el paquete llega dañado?</h2><p>Te recomendamos <strong>revisar el paquete al recibirlo</strong>. Si el embalaje o el producto tienen algún problema, escríbenos cuanto antes a ${mail} y lo solucionaremos lo más rápido posible.</p>
-    <h2>8. Seguimiento del pedido</h2><p>Cuando enviemos tu pedido, y si la empresa de mensajería lo permite, recibirás los datos para seguir el paquete hasta que te llegue.</p>
-    <h2>9. ¿Más preguntas?</h2><p>Escríbenos a ${mail} o usa el ${contactLink}.</p>` },
+    <h2>6. ¿Puede llegar en varios paquetes?</h2><p>Si tu pedido tiene varios productos, puede que lleguen <strong>en paquetes y días distintos</strong>, cada uno con su seguimiento.</p>
+    <h2>7. ¿Y si un producto se agota?</h2><p>Si un producto de tu pedido ya no está disponible por un error de stock o un imprevisto, <strong>te avisaremos</strong> para buscar juntos la mejor solución.</p>
+    <h2>8. ¿Y si el paquete llega dañado?</h2><p>Te recomendamos <strong>revisar el paquete al recibirlo</strong>. Si el embalaje o el producto tienen algún problema, escríbenos cuanto antes a ${mail} y lo solucionaremos lo más rápido posible.</p>
+    <h2>9. Seguimiento del pedido</h2><p>Cuando enviemos tu pedido, y si la empresa de mensajería lo permite, recibirás los datos para seguir el paquete hasta que te llegue.</p>
+    <h2>10. ¿Más preguntas?</h2><p>Escríbenos a ${mail} o usa el ${contactLink}.</p>` },
 
   devoluciones: { title: 'Política de devoluciones', html: `
     <p class="lead">Queremos que cada pedido sea fácil y transparente. Si cuando recibes el producto decides devolverlo, puedes desistir de la compra en las condiciones que marca la ley.</p>
-    <h2>1. Derecho de desistimiento</h2><p>En las compras online tienes <strong>14 días naturales</strong> desde que recibes el producto para devolverlo, sin tener que dar explicaciones. Los productos <strong>reprecintados</strong> también tienen este derecho.</p>
-    <h2>2. ¿Cómo pido una devolución?</h2><p>Rellena el ${contactLink} con tus datos e indica que quieres devolver el producto. Cuando recibamos tu solicitud, <strong>te llamaremos</strong> para explicarte los pasos. <strong>Te daremos la dirección de devolución una vez aprobada la solicitud.</strong></p>
-    <h2>3. ¿Quién paga el envío de la devolución?</h2><p>Si devuelves el producto porque has cambiado de opinión o ya no te sirve, <strong>el envío de la devolución lo pagas tú</strong>. Si el producto llega <strong>dañado, defectuoso o con un problema que no es culpa tuya</strong>, pagamos nosotros el envío y buscaremos una solución.</p>
+    <h2>1. Derecho de desistimiento</h2><p>En las compras online tienes <strong>14 días naturales</strong> desde que recibes el producto para devolverlo, sin tener que dar explicaciones.</p>
+    <h2>2. ¿Cómo pido una devolución?</h2><p>Escríbenos desde el ${contactLink} o a ${mail} con tu número de pedido e indica qué producto quieres devolver. <strong>Te contestamos en 24–48 horas</strong> con los pasos y la dirección a la que enviarlo. No envíes nada sin que te hayamos dado la dirección, porque podría perderse.</p>
+    <h2>3. ¿Quién paga el envío de la devolución?</h2><p>Si devuelves el producto porque has cambiado de opinión o ya no te sirve, <strong>el envío de la devolución lo pagas tú</strong>. Si el producto llega <strong>dañado, defectuoso, no es el que pediste o no funciona</strong>, el envío corre de nuestra cuenta y, en muchos casos, ni siquiera tendrás que devolverlo: nos basta con unas fotos o un vídeo del problema.</p>
     <h2>4. ¿En qué estado debe estar el producto?</h2><p>Devuelve el producto en buen estado y, si corresponde, con:</p>
     <ul><li>los accesorios originales;</li><li>la documentación;</li><li>todas las piezas incluidas;</li><li>el embalaje, cuando se pueda devolver;</li><li>cualquier otro elemento que venía con el producto.</li></ul>
     <p>Revisaremos el producto al recibirlo. Puedes ser responsable de la pérdida de valor del producto si lo has usado más de lo necesario para comprobar su naturaleza, sus características y su funcionamiento.</p>
-    <h2>5. Productos reprecintados</h2><p>Puedes devolverlos dentro del plazo legal, igual que cualquier compra online. En un desistimiento normal, el envío de la devolución corre de tu cuenta. El estado y las particularidades de cada producto reprecintado se indican en su ficha antes de comprar.</p>
-    <h2>6. Si el producto llega dañado</h2><p>Te recomendamos <strong>revisar el paquete al recibirlo</strong>. Si ves algún daño o cualquier otro problema, avísanos cuanto antes desde el ${contactLink}. Para ser lo más transparentes posible, <strong>en algunos casos fotografiamos el producto antes de enviarlo</strong> para dejar constancia de su estado.</p>
-    <h2>7. Reembolso</h2><p>Te devolvemos el dinero <strong>por el mismo medio de pago que usaste</strong>, salvo que acordemos otro. Si hace falta una transferencia, te pediremos los datos bancarios. El reembolso se hace en un máximo de 14 días naturales desde que nos comunicas el desistimiento, aunque podemos esperar a recibir el producto o a que nos envíes el justificante de envío.</p>
-    <h2>8. ¿Cuánto tiempo tengo para enviarlo?</h2><p>Debes enviarnos el producto sin retrasos indebidos y, como máximo, <strong>14 días después de comunicarnos que desistes</strong>.</p>
-    <h2>9. ¿Necesitas ayuda?</h2><p>Usa el ${contactLink} o escríbenos a ${mail}.</p>` },
+    <h2>5. Si el producto llega dañado o no funciona</h2><p>Avísanos <strong>cuanto antes</strong> desde el ${contactLink}, con fotos o un vídeo del problema y del paquete. Te enviaremos uno nuevo o te devolveremos el dinero, como prefieras. Además, todos los productos tienen la <strong>garantía legal de 3 años</strong> por falta de conformidad.</p>
+    <h2>6. Reembolso</h2><p>Te devolvemos el dinero <strong>por el mismo medio de pago que usaste</strong>, salvo que acordemos otro. El reembolso se hace en un máximo de 14 días naturales desde que nos comunicas el desistimiento, aunque podemos esperar a recibir el producto o a que nos envíes el justificante de envío. Recibirás un correo con la factura rectificativa.</p>
+    <h2>7. ¿Cuánto tiempo tengo para enviarlo?</h2><p>Debes enviarnos el producto sin retrasos indebidos y, como máximo, <strong>14 días después de comunicarnos que desistes</strong>.</p>
+    <h2>8. ¿Necesitas ayuda?</h2><p>Usa el ${contactLink} o escríbenos a ${mail}.</p>` },
 
   pagos: { title: 'Métodos de pago', html: `
     <p class="lead">Te ofrecemos varias formas de pago para que cada pedido se pague de forma sencilla, rápida y segura.</p>
@@ -1189,16 +1192,16 @@ const PAGES = {
       <div><span class="k">Correo</span>${mail}</div>
       <div><span class="k">Sitio web</span>epicoutlet.es</div>
     </div>
-    <h2>Objeto</h2><p>EpicOutlet es una tienda online que vende productos de distintas categorías, procedentes de liquidaciones de stock, sobrestock, devoluciones y productos reprecintados.</p>
+    <h2>Objeto</h2><p>EpicOutlet es una tienda online que vende productos nuevos de tecnología, gadgets, accesorios y regalos, con envío a toda España.</p>
     <h2>Uso del sitio web</h2><p>Puedes usar este sitio para consultar productos, informarte y hacer pedidos. Eres responsable de que los datos que nos facilitas sean correctos. No está permitido usar el sitio de forma que pueda afectar a su funcionamiento o perjudicar a la tienda o a otros usuarios.</p>
     <h2>Propiedad intelectual</h2><p>Los contenidos de este sitio (textos, imágenes, elementos gráficos, logotipo y diseño) están protegidos por la legislación de propiedad intelectual. No se permite reproducirlos, copiarlos ni usarlos sin permiso de su titular.</p>
     <h2>Responsabilidad</h2><p>Trabajamos para que la información del sitio sea correcta y esté actualizada, pero no podemos garantizar que no haya errores puntuales. Si encuentras alguno, avísanos en ${mail}.</p>` },
 
   terminos: { title: 'Términos y condiciones', html: `
     <p class="lead">Al usar epicoutlet.es y hacer un pedido aceptas estos términos y condiciones. Te recomendamos leerlos antes de comprar.</p>
-    <h2>1. Sobre EpicOutlet</h2><p>EpicOutlet es una tienda online de productos de distintas categorías, procedentes de liquidaciones de stock, sobrestock, devoluciones y productos reprecintados. Los datos del titular están en el <a href="/info/aviso-legal" class="link" style="font-size:inherit">aviso legal</a>. Contacto: ${mail}.</p>
+    <h2>1. Sobre EpicOutlet</h2><p>EpicOutlet es una tienda online de productos nuevos de tecnología, gadgets, accesorios y regalos. Los datos del titular están en el <a href="/info/aviso-legal" class="link" style="font-size:inherit">aviso legal</a>. Contacto: ${mail}.</p>
     <h2>2. Uso del sitio</h2><p>Puedes usar el sitio para consultar productos, informarte y hacer pedidos. Eres responsable de que los datos que facilitas sean correctos. No está permitido usar el sitio de forma que afecte a su funcionamiento o perjudique a la tienda o a otros usuarios.</p>
-    <h2>3. Productos e información</h2><p>Nos esforzamos para que las descripciones e imágenes sean lo más exactas posible. Los productos pueden proceder de <strong>liquidaciones de stock, sobrestock, devoluciones o estar reprecintados</strong>, y su estado se indica en la ficha de cada producto. La disponibilidad está limitada al stock existente.</p>
+    <h2>3. Productos e información</h2><p>Nos esforzamos para que las descripciones e imágenes sean lo más exactas posible. Los productos son nuevos y se envían desde nuestros proveedores; las imágenes pueden variar ligeramente en color o embalaje respecto al producto real. La disponibilidad está limitada al stock existente.</p>
     <h2>4. Precios</h2><p>Los precios están en <strong>euros e incluyen el IVA</strong>. Son los vigentes en el momento de hacer el pedido. Podemos cambiar precios y ofertas sin previo aviso, pero eso no afecta a los pedidos ya confirmados, salvo en los casos que prevé la ley.</p>
     <h2>5. Pedidos y confirmación</h2><p>Al hacer un pedido nos envías una solicitud de compra de los productos elegidos. Lo procesaremos y te lo confirmaremos. Si un producto ya no está disponible o hay un error evidente en el precio o en la información, te avisaremos y el pedido podrá anularse según la ley.</p>
     <h2>6. Pago</h2><p>Las formas de pago se muestran al finalizar la compra. Más información en <a href="/info/pagos" class="link" style="font-size:inherit">métodos de pago</a>.</p>
@@ -1592,11 +1595,11 @@ function actualizarSEO(parts, active, nav) {
   const privada = ['carrito', 'cuenta', 'gracias', 'buscar'].includes(parts[0]) || (parts[0] === 'info' && ['aviso-legal', 'privacidad', 'cookies', 'terminos'].includes(parts[1]));
   let titulo, desc;
   if (p) { titulo = `${p.rawName || p.name} | EpicOutlet.es`; desc = `${p.rawName || p.name} por ${eur(p.price)}${pct(p) > 0 ? ` (−${pct(p)} %)` : ''}. ${p.cond}. Envío en 3–7 días laborables y 14 días de devolución.`; }
-  else if (parts[0] === 'coleccion') { const n = String(catTitle(active)).replace(/&amp;/g, '&'); titulo = `${n} a precio de outlet | EpicOutlet.es`; desc = `${n} con descuentos de outlet: liquidaciones, sobrestock y reprecintados con el estado de cada producto indicado. Envío en 3–7 días.`; }
+  else if (parts[0] === 'coleccion') { const n = String(catTitle(active)).replace(/&amp;/g, '&'); titulo = `${n} a buen precio | EpicOutlet.es`; desc = `${n} a buen precio: productos nuevos con envío a toda España en 3–7 días, pago seguro y 14 días de devolución.`; }
   else if (parts[0] === 'info' && PAGES[parts[1]]) titulo = `${PAGES[parts[1]].title} | EpicOutlet.es`;
   else if (parts[0] === 'gracias') titulo = '¡Gracias por tu compra! | EpicOutlet.es';
   else if (privada && parts[0] !== 'info') titulo = `${{ carrito: 'Carrito', cuenta: 'Mi cuenta', buscar: 'Buscar' }[parts[0]]} | EpicOutlet.es`;
-  else titulo = 'EpicOutlet.es — Outlet online: liquidaciones, sobrestock y reprecintados';
+  else titulo = 'EpicOutlet.es — Tecnología, gadgets y regalos a buen precio';
   document.title = titulo;
   if (desc) { const d = metaTag('meta[name="description"]'); if (d) d.setAttribute('content', desc); }
   metaTag('link[rel="canonical"]', { tag: 'link', attrs: { rel: 'canonical' } }).setAttribute('href', SITIO + (location.pathname.replace(/\/+$/, '') || '/'));

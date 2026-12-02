@@ -125,6 +125,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true, importacion: r });
   }
   if (!continuar && quien !== 'vigia') await revisarAtascados();
+  // seguimiento de los pedidos hechos en AliExpress (cada vez que empieza una revisión, también la de cada 3 h)
+  if (!continuar) { try { await require('./_ae-pedido.js').seguimientoAliExpress(); } catch (e) { console.error('seguimiento AE', e.message); } }
   // Catálogo en pausa: no se revisa ni se importa nada del proveedor (los avisos de pedidos atascados sí siguen)
   if (CFG.catalogoPausado) return res.status(200).json({ ok: true, pausado: true });
 

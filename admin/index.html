@@ -144,7 +144,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('s
 
 const CFG = typeof EO_CONFIG !== 'undefined' ? EO_CONFIG : {};
 /* ---------- Margen automático ---------- */
-const AJ_DEF = { margen: 40, iva: 21, costeConIva: false, redondeo: '90', usarPvp: true, cat: {} };
+const AJ_DEF = { margen: 40, iva: 21, costeConIva: false, redondeo: '90', usarPvp: false, cat: {} };
 let AJ = { ...AJ_DEF };
 let ENV = { precio: null, gratisDesde: null };
 let AVISOS = null;
@@ -378,7 +378,7 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
-    <button class="btn b-line" id="topAE" style="margin-bottom:12px">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button></div>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
     <div class="card" style="padding:12px 18px">
@@ -403,6 +403,14 @@ function pintarLista() {
   $('#filtro').value = filtro;
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
+  if ($('#sinTachAE')) $('#sinTachAE').onclick = async () => {
+    if (!confirm('El «precio original» de AliExpress suele estar inflado y en España el precio tachado tiene que ser el más bajo que hayas tenido en los últimos 30 días. ¿Quito el precio tachado de todos los productos de AliExpress?')) return;
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=sintachado', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'No se ha podido hacer');
+      await cargar(); pintar(); toast(`Precio tachado quitado en ${d.quitados} producto${d.quitados === 1 ? '' : 's'}`);
+    } catch (e) { alert(e.message); }
+  };
   if ($('#topAE')) $('#topAE').onclick = async () => {
     if (!confirm('Miro en AliExpress cuánto se vende cada producto que tienes a la venta y marco como «Top ventas» los 12 más vendidos (se quitan los que estaban marcados). ¿Seguimos?')) return;
     const b = $('#topAE'); b.disabled = true; b.textContent = 'Mirando las ventas en AliExpress… (hasta 1 minuto)';
