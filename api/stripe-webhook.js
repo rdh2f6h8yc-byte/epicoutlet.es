@@ -41,6 +41,17 @@ async function marcarPagado(s) {
   }
   await avisar(avisoPedido(p)).catch(() => {});                         // aviso al iPhone
   await correoConfirmacion(p).catch(e => console.error('correo', e.message)); // correo al cliente con la factura
+  if (!prueba) await lanzarPedidoAliExpress(p.id);                         // pedido automático en AliExpress
+}
+
+// Se lanza aparte (no hace esperar a Stripe): /api/admin?a=aliexpress&op=pedir con la clave interna del servidor
+async function lanzarPedidoAliExpress(id) {
+  try {
+    const { claveInterna, BASE } = require('./_vigia.js');
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    await fetch(`${BASE}/api/admin?a=aliexpress&op=pedir`, { method: 'POST', headers: { 'x-sync-clave': claveInterna(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), signal: ctl.signal }).catch(() => {});
+    clearTimeout(t);
+  } catch (e) {}
 }
 
 // El cliente llegó a la pantalla de pago de Stripe pero no pagó (la cerró o el banco rechazó el pago)

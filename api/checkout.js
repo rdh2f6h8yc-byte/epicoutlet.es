@@ -111,9 +111,9 @@ module.exports = async (req, res) => {
       phone_number_collection: { enabled: true },
       shipping_options: [{ shipping_rate_data: {
         type: 'fixed_amount',
-        display_name: prueba ? 'Envío gratis (pedido de prueba)' : envio ? 'Envío a domicilio (1–3 días laborables)' : 'Envío gratis (1–3 días laborables)',
+        display_name: prueba ? 'Envío gratis (pedido de prueba)' : envio ? 'Envío a domicilio (3–7 días laborables)' : 'Envío gratis (3–7 días laborables)',
         fixed_amount: { amount: Math.round(envio * 100), currency: 'eur' },
-        delivery_estimate: { minimum: { unit: 'business_day', value: 1 }, maximum: { unit: 'business_day', value: 3 } }
+        delivery_estimate: { minimum: { unit: 'business_day', value: 3 }, maximum: { unit: 'business_day', value: 7 } }
       } }],
       metadata: { pedido_id: pedido.id, numero: pedido.numero, prueba: prueba ? 'si' : 'no' },
       payment_intent_data: prueba ? undefined : { metadata: { pedido_id: pedido.id, numero: pedido.numero }, description: `Pedido #${pedido.numero} · EpicOutlet.es` },

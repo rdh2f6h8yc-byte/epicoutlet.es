@@ -38,7 +38,7 @@ function marco(titulo, cuerpo, pie = '') {
 <tr><td style="padding:26px 24px 8px">${cuerpo}</td></tr>
 <tr><td style="padding:8px 24px 24px;font-size:13px;line-height:1.5;color:#6B6B73">${pie}¿Dudas? Responde a este correo o escríbenos a <a href="mailto:contacto@epicoutlet.es" style="color:#16161A">contacto@epicoutlet.es</a>.</td></tr>
 </table>
-<div style="font-size:12px;color:#9A9AA2;padding:14px">EpicOutlet.es · Envío en 1–3 días laborables · 14 días de devolución</div>
+<div style="font-size:12px;color:#9A9AA2;padding:14px">EpicOutlet.es · Envío en 3–7 días laborables · 14 días de devolución</div>
 </td></tr></table></body></html>`;
 }
 const boton = (url, txt) => `<a href="${url}" style="display:inline-block;background:#FF6A00;color:#16161A;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:12px;font-size:15px">${esc(txt)}</a>`;
@@ -80,7 +80,7 @@ async function correoConfirmacion(p) {
   const adjuntos = p.factura && !prueba ? [{ nombre: `Factura-${p.factura}.pdf`, contenido: facturaPDF(p, { empresa, iva }) }] : [];
   const html = marco(`Pedido #${p.numero}`, `
     <h1 style="font-size:24px;margin:0 0 8px">¡Gracias por tu compra${nombre1(p) ? ', ' + nombre1(p) : ''}!</h1>
-    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 18px">Hemos recibido tu pedido <strong>#${p.numero}</strong> y ya lo estamos preparando. Te avisaremos por correo en cuanto salga, con el número de seguimiento. La entrega suele tardar <strong>1–3 días laborables</strong>.</p>
+    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 18px">Hemos recibido tu pedido <strong>#${p.numero}</strong> y ya lo estamos preparando. Te avisaremos por correo en cuanto salga, con el número de seguimiento. La entrega suele tardar <strong>3–7 días laborables</strong>.</p>
     ${tablaLineas(p)}
     <p style="font-size:14px;line-height:1.5;margin:18px 0 6px"><strong>Se enviará a:</strong><br>${dirHTML(p)}</p>
     ${adjuntos.length ? `<p style="font-size:14px;color:#3A3A40;margin:14px 0">Te adjuntamos la factura <strong>${esc(p.factura)}</strong> en PDF.</p>` : ''}
@@ -112,7 +112,7 @@ async function correoEnviado(p) {
   const url = urlSeguimiento(p.transportista, p.seguimiento);
   const html = marco(`Pedido #${p.numero} enviado`, `
     <h1 style="font-size:24px;margin:0 0 8px">¡Tu pedido ya está en camino! 🚚</h1>
-    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 16px">Hola${nombre1(p) ? ' ' + nombre1(p) : ''}, tu pedido <strong>#${p.numero}</strong> ha salido y llegará en <strong>1–3 días laborables</strong>.</p>
+    <p style="font-size:15px;line-height:1.55;color:#3A3A40;margin:0 0 16px">Hola${nombre1(p) ? ' ' + nombre1(p) : ''}, tu pedido <strong>#${p.numero}</strong> ha salido y llegará en <strong>3–7 días laborables</strong>.</p>
     ${p.seguimiento ? `<div style="background:#F4F4F6;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;margin:0 0 18px">${p.transportista ? `Transportista: <strong>${esc(p.transportista)}</strong><br>` : ''}Nº de seguimiento: <strong>${esc(p.seguimiento)}</strong></div>` : ''}
     ${url ? `<p style="margin:0 0 18px">${boton(url, 'Seguir mi envío')}</p>` : ''}
     ${tablaLineas(p)}`);

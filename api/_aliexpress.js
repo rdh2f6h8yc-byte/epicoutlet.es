@@ -81,7 +81,8 @@ const urlAutorizar = () => `${GATEWAY}/oauth/authorize?response_type=code&force_
 async function canjearCodigo(code) {
   const j = await sistema('/auth/token/create', { code });
   if (!j.access_token) throw new Error('AliExpress no ha devuelto el permiso. Vuelve a pulsar «Conectar».');
-  const v = desdeToken(j); await guardarAjuste(v); return v;
+  const ant = await leerAjuste().catch(() => null) || {};
+  const v = { ...ant, ...desdeToken(j) }; await guardarAjuste(v); return v;
 }
 
 async function tokenVigente() {
@@ -91,7 +92,7 @@ async function tokenVigente() {
   if (v.expira && v.expira - Date.now() < 24 * 3600e3 && v.refresh_token && (!v.refresco_hasta || v.refresco_hasta > Date.now())) {
     try {
       const j = await sistema('/auth/token/refresh', { refresh_token: v.refresh_token });
-      if (j.access_token) { const n = desdeToken(j, v); await guardarAjuste(n); return n.access_token; }
+      if (j.access_token) { const n = { ...v, ...desdeToken(j, v) }; await guardarAjuste(n); return n.access_token; }
     } catch (e) { if (v.expira < Date.now()) throw new Error('El permiso de AliExpress ha caducado. Vuelve a pulsar «Conectar AliExpress».'); }
   }
   if (v.expira && v.expira < Date.now()) throw new Error('El permiso de AliExpress ha caducado. Vuelve a pulsar «Conectar AliExpress».');
@@ -169,7 +170,8 @@ async function producto(url) {
     nombre: String(base.subject || '').trim(), precio: elegido.precio || null, pvp: elegido.pvp && elegido.pvp > (elegido.precio || 0) ? elegido.pvp : null,
     moneda: 'EUR', imagenes: fotos, descripcion: texto(base.detail || base.mobile_detail).slice(0, 6000), marca: /^(none|no brand|ninguno)$/i.test(marca) ? '' : marca,
     sku: [id, elegido.id].filter(Boolean).join(':'), caracteristicas, estado: 'Nuevo', disponible: (elegido.stock || 0) > 0,
-    aliexpress: { product_id: id, sku_id: elegido.id || null, sku_attr: elegido.attr || '', desde_espana: !!elegido.espana, variantes: skus.length, stock: elegido.stock || 0 }
+    aliexpress: { product_id: id, sku_id: elegido.id || null, sku_attr: elegido.attr || '', desde_espana: !!elegido.espana, variantes: skus.length, stock: elegido.stock || 0,
+      skus: skus.map(s => ({ id: s.id, attr: s.attr, espana: s.espana, stock: s.stock, precio: s.precio })) }
   };
 }
 
@@ -237,4 +239,74 @@ async function lista(url) {
   };
 }
 
-module.exports = { lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };
+/* ---------- pedidos ---------- */
+// Provincia a partir del código postal (las dos primeras cifras)
+const PROVINCIAS = ['', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Baleares', 'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Castellón', 'Ciudad Real', 'Córdoba',
+  'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Gipuzkoa', 'Huelva', 'Huesca', 'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
+  'Ourense', 'Asturias', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Cantabria', 'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo',
+  'Valencia', 'Valladolid', 'Bizkaia', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'];
+const provinciaDe = (cp, estado) => PROVINCIAS[parseInt(String(cp || '').slice(0, 2), 10)] || estado || '';
+
+function buscarLista(o, campo, prof = 0) {   // primera lista de objetos que tengan ese campo
+  if (!o || typeof o !== 'object' || prof > 7) return null;
+  if (Array.isArray(o)) { if (o.some(x => x && typeof x === 'object' && x[campo] != null)) return o; for (const x of o) { const r = buscarLista(x, campo, prof + 1); if (r) return r; } return null; }
+  for (const v of Object.values(o)) { const r = buscarLista(v, campo, prof + 1); if (r) return r; }
+  return null;
+}
+
+// Formas de envío de una variante a España: se prefiere la que sale de España y, después, la más barata y rápida
+async function envioPara(productId, skuId, cantidad, desdeEspana) {
+  try {
+    const j = await negocio('aliexpress.ds.freight.query', { queryDeliveryReq: JSON.stringify({
+      quantity: cantidad, shipToCountry: 'ES', productId: String(productId), selectedSkuId: skuId ? String(skuId) : undefined,
+      language: 'es_ES', locale: 'es_ES', source: 'any', currency: 'EUR' }) });
+    const ops = (buscarLista(j, 'code') || []).map(o => ({
+      code: o.code, empresa: o.company || '', desde: String(o.ship_from_country || '').toUpperCase(),
+      precio: o.free_shipping === true || o.free_shipping === 'true' ? 0 : (num(o.shipping_fee_cent) != null ? num(o.shipping_fee_cent) / 100 : num(o.shipping_fee_format) || 0),
+      dias: num(o.max_delivery_days) || 99
+    }));
+    if (!ops.length) return null;
+    const preferidas = desdeEspana && ops.some(o => o.desde === 'ES') ? ops.filter(o => o.desde === 'ES') : ops;
+    return preferidas.sort((a, b) => a.precio - b.precio || a.dias - b.dias)[0];
+  } catch (e) { return null; }
+}
+
+// Crea el pedido en AliExpress. lineas: [{ url, sku_id, cantidad }]. Devuelve los números de pedido de AliExpress.
+async function crearPedido({ ref, cliente, direccion, telefono, lineas, pagar = false }) {
+  const items = [];
+  let coste = 0;
+  for (const l of lineas) {
+    const d = await producto(new URL(l.url));
+    const ae = d.aliexpress || {};
+    const sku = (ae.skus || []).find(s => String(s.id) === String(l.sku_id || '')) || (ae.skus || []).find(s => String(s.id) === String(ae.sku_id)) || {};
+    if (!sku.attr && ae.variantes > 1) throw new Error(`No encuentro la variante de «${d.nombre.slice(0, 50)}» en AliExpress`);
+    if (sku.stock != null && sku.stock < l.cantidad) throw new Error(`«${d.nombre.slice(0, 50)}» ya no tiene stock suficiente en AliExpress`);
+    const env = await envioPara(ae.product_id, sku.id, l.cantidad, sku.espana);
+    items.push({ product_id: Number(ae.product_id), product_count: l.cantidad, sku_attr: sku.attr || '', logistics_service_name: env ? env.code : undefined, order_memo: '' });
+    coste += (sku.precio || d.precio || 0) * l.cantidad + (env ? env.precio : 0);
+  }
+  const tel = String(telefono || '').replace(/[^\d+]/g, '');
+  const movil = tel.replace(/^\+?34/, '').replace(/^\+/, '');
+  const dir = direccion || {};
+  const nombre = String(cliente || '').trim();
+  const pet = {
+    out_order_id: String(ref || '').slice(0, 64),
+    logistics_address: {
+      full_name: nombre, contact_person: nombre, address: dir.line1 || '', address2: dir.line2 || '', city: dir.city || '',
+      province: provinciaDe(dir.postal_code, dir.state), zip: dir.postal_code || '', country: dir.country || 'ES',
+      phone_country: '+34', mobile_no: movil, locale: 'es_ES'
+    },
+    product_items: items
+  };
+  const j = await negocio('aliexpress.ds.order.create', {
+    param_place_order_request4_open_api_d_t_o: JSON.stringify(pet),
+    ds_extend_request: JSON.stringify({ payment: { pay_currency: 'EUR', try_to_pay: pagar ? 'true' : 'false' } })
+  });
+  const r = (j.aliexpress_ds_order_create_response || {}).result || j.result || {};
+  if (r.is_success === false || r.error_code) throw new Error('AliExpress no ha aceptado el pedido: ' + (r.error_msg || r.error_code || 'motivo desconocido'));
+  const nums = comoLista(r.order_list).map(String).filter(Boolean);
+  if (!nums.length) throw new Error('AliExpress no ha devuelto el número de pedido');
+  return { pedidos: nums, coste: Math.round(coste * 100) / 100 };
+}
+
+module.exports = { crearPedido, provinciaDe, lista, idDeUrl, configurado, urlAutorizar, canjearCodigo, estado, producto, esAliExpress, negocio, firmar, RETORNO };

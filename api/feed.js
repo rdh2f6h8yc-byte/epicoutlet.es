@@ -59,7 +59,7 @@ ${imgs.slice(1, 11).map(u => `<g:additional_image_link>${xml(u)}</g:additional_i
 ${p.marca ? `<g:brand>${xml(p.marca)}</g:brand>` : ''}
 ${gtin ? `<g:gtin>${gtin}</g:gtin>` : '<g:identifier_exists>no</g:identifier_exists>'}
 <g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Outlet')}</g:product_type>
-${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 1-3 días</g:service><g:price>${precio(coste)}</g:price></g:shipping>` : ''}
+${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 3-7 días</g:service><g:price>${precio(coste)}</g:price></g:shipping>` : ''}
 </item>`.replace(/\n\n+/g, '\n');
   });
 

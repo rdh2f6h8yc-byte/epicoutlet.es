@@ -427,9 +427,20 @@ async function pintarAE() {
     ${s.error ? `<div class="msg err">${esc(s.error)}</div>` : ''}
     ${s.configurado === false ? `<div class="msg err">Faltan las claves de la app en Vercel (<code>ALIEXPRESS_APP_KEY</code> y <code>ALIEXPRESS_APP_SECRET</code>). Añádelas y vuelve a desplegar.</div>`
       : s.conectado ? `<div class="msg ok">✅ Conectado${s.cuenta ? ` con <strong>${esc(s.cuenta)}</strong>` : ''}. Pega arriba el enlace de un producto de AliExpress y lo leo con la API oficial: precio en euros con envío a España, fotos y stock. Si tiene variante con envío desde España, elijo esa.</div>
-         <div class="small muted">El permiso se renueva solo${fechaCad ? ` (ahora vale hasta el ${fechaCad})` : ''}.</div>`
+         <div class="small muted">El permiso se renueva solo${fechaCad ? ` (ahora vale hasta el ${fechaCad})` : ''}.</div>
+         <label class="check"><input type="checkbox" id="aeAuto" ${s.auto !== false ? 'checked' : ''}>Pedido automático: cuando un cliente paga, se hace el pedido en AliExpress con su dirección</label>
+         <label class="check"><input type="checkbox" id="aePagar" ${s.pagarSolo ? 'checked' : ''}>Pagarlo también automáticamente (con el método de pago guardado en AliExpress). Si no, queda «pendiente de pago» en su app.</label>`
       : `<p class="muted" style="margin:0">${s.caducado ? 'El permiso ha caducado. ' : ''}Conecta tu cuenta de AliExpress (la del Dropshipping Center) para importar productos con la API oficial.</p>`}
     ${s.configurado !== false ? `<button class="btn ${s.conectado ? 'b-line' : 'b-dark'}" id="aeCon" type="button">${s.conectado ? 'Volver a conectar' : 'Conectar AliExpress'}</button>` : ''}`;
+  const opc = async cambios => {
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=opciones', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(cambios) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'No se ha podido guardar');
+      AE_EST = { ...AE_EST, auto: d.auto, pagarSolo: d.pagarSolo }; toast('Guardado');
+    } catch (e) { toast(e.message); }
+  };
+  if ($('#aeAuto')) $('#aeAuto').onchange = e => opc({ auto: e.target.checked });
+  if ($('#aePagar')) $('#aePagar').onchange = e => { if (e.target.checked && !confirm('Los pedidos se pagarán solos en AliExpress con tu método de pago guardado, sin que los revises. ¿Seguro?')) { e.target.checked = false; return; } opc({ pagarSolo: e.target.checked }); };
   const b = $('#aeCon');
   if (b) b.onclick = async () => {
     b.disabled = true; b.textContent = 'Abriendo AliExpress…';
@@ -688,6 +699,7 @@ function pintarPedido() {
       </div>
       <label class="f">Notas<textarea class="in" id="notasPed" rows="2" style="min-height:70px">${esc(p.notas || '')}</textarea></label>
       <div class="row">
+        ${['pagado', 'pedido_proveedor'].includes(p.estado) && !/^AE \d/.test(p.ref_proveedor || '') && (p.productos || []).some(l => /aliexpress\./i.test((PRIV[l.producto_id] || {}).origen_url || '')) ? '<button class="btn b-dark" id="pedirAE">Pedir en AliExpress ahora</button>' : ''}
         ${p.estado === 'pagado' ? '<button class="btn b-brand" data-est="pedido_proveedor">Ya lo he pedido al proveedor</button>' : ''}
         ${p.estado === 'pedido_proveedor' ? '<button class="btn b-brand" data-est="enviado">Marcar como enviado</button>' : ''}
         ${p.estado === 'enviado' ? '<button class="btn b-brand" data-est="entregado">Marcar como entregado</button>' : ''}
@@ -710,6 +722,17 @@ function pintarPedido() {
   $('#volverPed').onclick = () => { pedidoAbierto = null; pintar(); };
   activarBloquesPedido(p);
   $('#copiarDir').onclick = () => copiar(dir, 'Dirección copiada');
+  if ($('#pedirAE')) $('#pedirAE').onclick = async () => {
+    if (!confirm('¿Hacer ahora el pedido en AliExpress con la dirección del cliente?')) return;
+    const b = $('#pedirAE'); b.disabled = true; b.textContent = 'Pidiendo en AliExpress…';
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=pedir', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido hacer el pedido');
+      await cargarPedidos(); pintar();
+      toast(d.ok ? `✅ Pedido hecho en AliExpress: ${d.pedidos.join(', ')}${d.pagado ? '' : ' · págalo en la app de AliExpress'}` : (d.omitido || 'Hecho'));
+    } catch (e) { await cargarPedidos(); pintar(); alert('AliExpress: ' + e.message); }
+  };
   if ($('#copiarMail')) $('#copiarMail').onclick = () => copiar(p.cliente_email, 'Correo copiado');
   document.querySelectorAll('[data-est]').forEach(b => b.onclick = async () => {
     const nuevo = b.dataset.est;
@@ -729,7 +752,7 @@ function pintarPedido() {
 
 function mailSeguimiento(p) {
   const asunto = `Tu pedido #${p.numero} de EpicOutlet.es ya está en camino`;
-  const cuerpo = `Hola ${(p.cliente_nombre || '').split(' ')[0]},\n\n¡Tu pedido #${p.numero} ya está en camino!\n\n${p.transportista ? `Transportista: ${p.transportista}\n` : ''}${p.seguimiento ? `Número de seguimiento: ${p.seguimiento}\n` : ''}\nLo recibirás en 1 a 3 días laborables.\n\nGracias por comprar en EpicOutlet.es.\nSi tienes cualquier duda, responde a este correo.\n`;
+  const cuerpo = `Hola ${(p.cliente_nombre || '').split(' ')[0]},\n\n¡Tu pedido #${p.numero} ya está en camino!\n\n${p.transportista ? `Transportista: ${p.transportista}\n` : ''}${p.seguimiento ? `Número de seguimiento: ${p.seguimiento}\n` : ''}\nLo recibirás en 3 a 7 días laborables.\n\nGracias por comprar en EpicOutlet.es.\nSi tienes cualquier duda, responde a este correo.\n`;
   return `mailto:${encodeURIComponent(p.cliente_email)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
 }
 

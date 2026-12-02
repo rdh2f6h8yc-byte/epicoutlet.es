@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--SEO-->
 <title>EpicOutlet.es — Outlet online: liquidaciones, sobrestock y reprecintados</title>
-<meta name="description" content="Outlet online con liquidaciones de stock, sobrestock, devoluciones y productos reprecintados de marcas que conoces. Estado de cada producto indicado, envío en 1–3 días y 14 días de devolución.">
+<meta name="description" content="Outlet online con liquidaciones de stock, sobrestock, devoluciones y productos reprecintados de marcas que conoces. Estado de cada producto indicado, envío en 3–7 días y 14 días de devolución.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://www.epicoutlet.es/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EpicOutlet.es — Lo bueno, a precio de outlet">
-<meta property="og:description" content="Liquidaciones, sobrestock y reprecintados de marcas que conoces. Envío en 1–3 días y 14 días de devolución.">
+<meta property="og:description" content="Liquidaciones, sobrestock y reprecintados de marcas que conoces. Envío en 3–7 días y 14 días de devolución.">
 <meta property="og:url" content="https://www.epicoutlet.es/">
 <meta property="og:image" content="https://www.epicoutlet.es/img/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -449,7 +449,7 @@ footer.site{background:var(--ink);color:#C9C9CF;padding:56px 0 32px}
 
 <div class="topbar">
   <span id="tbXmas" class="hl" hidden></span>
-  <span>Envío a toda España · Entrega en 1–3 días laborables</span>
+  <span>Envío a toda España · Entrega en 3–7 días laborables</span>
   <span class="hl">Devolución en 14 días</span>
   <span>Pago 100 % seguro</span>
 </div>
@@ -723,9 +723,9 @@ function estadoDrop(ahora = Date.now()) {
 
 /* Navidad: fecha límite de envío y regalos tech */
 const NAVIDAD = {
-  limite: Date.parse('2026-12-19T23:59:59+01:00'),   // último día para que llegue antes de Navidad
+  limite: Date.parse('2026-12-14T23:59:59+01:00'),   // último día para que llegue antes de Navidad
   fin:    Date.parse('2026-12-25T00:00:00+01:00'),   // a partir de aquí la sección desaparece
-  texto:  'Pide antes del 19/12 y llega antes de Navidad'
+  texto:  'Pide antes del 14/12 y llega antes de Navidad'
 };
 function enNavidad() { return !(typeof EO_CONFIG !== 'undefined' && EO_CONFIG.catalogoPausado) && Date.now() < NAVIDAD.fin; }
 function aTiempoNavidad() { return Date.now() <= NAVIDAD.limite; }
@@ -757,8 +757,8 @@ function bloqueRegalos() {
           <span class="pill" style="background:rgba(255,255,255,.14);color:#fff">Regalos de Navidad</span>
           <h2 id="xmasT">Regalos tech a precio de outlet</h2>
           ${aTiempoNavidad()
-            ? `<p class="xmas-lim">📦 Pide antes del <strong>${fecha}</strong> y llega antes de Navidad</p><p class="xmas-sub">${diasParaLimite() <= 1 ? '¡Hoy es el último día para que llegue a tiempo!' : `Te quedan <strong>${diasParaLimite()} días</strong> · Envío en 1–3 días laborables a toda España`}</p>`
-            : `<p class="xmas-lim">🎁 Ya no llega antes de Navidad, pero sí para Reyes</p><p class="xmas-sub">Envío en 1–3 días laborables a toda España</p>`}
+            ? `<p class="xmas-lim">📦 Pide antes del <strong>${fecha}</strong> y llega antes de Navidad</p><p class="xmas-sub">${diasParaLimite() <= 1 ? '¡Hoy es el último día para que llegue a tiempo!' : `Te quedan <strong>${diasParaLimite()} días</strong> · Envío en 3–7 días laborables a toda España`}</p>`
+            : `<p class="xmas-lim">🎁 Ya no llega antes de Navidad, pero sí para Reyes</p><p class="xmas-sub">Envío en 3–7 días laborables a toda España</p>`}
         </div>
         <a href="/coleccion/regalos-tech" class="btn" style="background:#fff;color:var(--ink)">Ver todos los regalos</a>
       </div>
@@ -822,7 +822,7 @@ function pageHome() {
     </section>
 
     <section class="trust" aria-label="Garantías">
-      <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><strong>Envío a toda España</strong><span>Entrega en 1–3 días laborables</span></div></div>
+      <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><strong>Envío a toda España</strong><span>Entrega en 3–7 días laborables</span></div></div>
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><div><strong>Devolución en 14 días</strong><span>Sin dar explicaciones</span></div></div>
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><strong>Pago seguro</strong><span>Tarjeta, Apple Pay, Google Pay</span></div></div>
       <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Estado siempre indicado</strong><span>Sabes lo que compras</span></div></div>
@@ -975,7 +975,7 @@ function pageProduct(id) {
           <div class="tabp" role="tabpanel">
             ${tab === 'desc' ? `<p style="margin:0">${p.desc}</p><p style="margin:10px 0 0"><strong>Estado:</strong> ${cd.text}</p>` : ''}
             ${tab === 'specs' ? (Object.keys(p.specs || {}).length ? `<dl>${Object.entries(p.specs).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : 'Sin características adicionales.') : ''}
-            ${tab === 'ship' ? `Entrega en 1–3 días laborables en toda España. No cobramos nada por encima de lo que cuesta el transporte, y verás el precio exacto antes de pagar. Tienes 14 días desde la entrega para devolver el producto. <a href="/info/envios" class="link" style="font-size:15px">Política de envíos</a> · <a href="/info/devoluciones" class="link" style="font-size:15px">Devoluciones</a>` : ''}
+            ${tab === 'ship' ? `Entrega en 3–7 días laborables en toda España. No cobramos nada por encima de lo que cuesta el transporte, y verás el precio exacto antes de pagar. Tienes 14 días desde la entrega para devolver el producto. <a href="/info/envios" class="link" style="font-size:15px">Política de envíos</a> · <a href="/info/devoluciones" class="link" style="font-size:15px">Devoluciones</a>` : ''}
           </div>
         </div>
       </div>
@@ -1026,7 +1026,7 @@ function pageCart() {
       <aside class="summary" aria-label="Resumen del pedido">
         <h2 style="font-size:24px">Resumen</h2>
         <div class="row"><span>Productos (${units})</span><strong>${eur(sub)}</strong></div>
-        <div class="row"><span>Envío (1–3 días laborables)</span><strong>${env == null ? 'Al pagar' : env === 0 ? 'Gratis' : eur(env)}</strong></div>
+        <div class="row"><span>Envío (3–7 días laborables)</span><strong>${env == null ? 'Al pagar' : env === 0 ? 'Gratis' : eur(env)}</strong></div>
         ${ENVIO.gratisDesde != null && env > 0 ? `<div class="note" style="margin-top:-6px">Te faltan ${eur(ENVIO.gratisDesde - sub)} para el envío gratis.</div>` : ''}
         ${old - sub > 0.009 ? `<div class="row saving"><span>Te ahorras</span><span>${eur(old - sub)}</span></div>` : ''}
         ${cupon === 'PRUEBA' ? `<div class="row saving"><span>Cupón PRUEBA</span><span>−${eur(sub)}</span></div>` : ''}
@@ -1060,12 +1060,12 @@ const EMPRESA = {
 const mail = `<a href="mailto:${EMPRESA.email}" class="link" style="font-size:inherit">${EMPRESA.email}</a>`;
 const contactLink = `<a href="/info/contacto" class="link" style="font-size:inherit">formulario de contacto</a>`;
 
-/* Fecha estimada de entrega: de 1 a 3 días laborables */
+/* Fecha estimada de entrega: de 3 a 7 días laborables */
 function addWorkdays(d, n) { d = new Date(d); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return d; }
 function deliveryRange() {
   const f = d => d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
   const now = new Date();
-  return `entre el ${f(addWorkdays(now, 1))} y el ${f(addWorkdays(now, 3))}`;
+  return `entre el ${f(addWorkdays(now, 3))} y el ${f(addWorkdays(now, 7))}`;
 }
 
 const PAGES = {
@@ -1107,7 +1107,7 @@ const PAGES = {
     <details><summary>¿Los productos de liquidación son originales?</summary><p>Sí. Todos los productos son originales y proceden de <strong>liquidaciones de stock, sobrestock, devoluciones y otros canales comerciales</strong>. En cada producto te damos toda la información disponible para que decidas con tranquilidad.</p></details>
     <details><summary>¿Qué son los productos reprecintados?</summary><p>Son productos cuyo embalaje se ha abierto o que han sido devueltos, y que pueden volver a venderse. <strong>Su estado se indica en la ficha</strong> y cualquier particularidad aparece en la descripción.</p></details>
     <details><summary>¿Cómo encuentro más información sobre un producto?</summary><p>En la <strong>ficha del producto</strong> tienes la descripción, las características y las imágenes. Si necesitas algo más, escríbenos desde el ${contactLink}.</p></details>
-    <details><summary>¿Cuánto tarda en llegar mi pedido?</summary><p>La entrega tarda <strong>de 1 a 3 días laborables</strong> en toda España. Más detalles en la <a href="/info/envios" class="link" style="font-size:inherit">política de envíos</a>.</p></details>
+    <details><summary>¿Cuánto tarda en llegar mi pedido?</summary><p>La entrega tarda <strong>de 3 a 7 días laborables</strong> en toda España. Más detalles en la <a href="/info/envios" class="link" style="font-size:inherit">política de envíos</a>.</p></details>
     <details><summary>¿Cómo puedo seguir mi pedido?</summary><p>Cuando enviemos tu pedido recibirás los datos de seguimiento del paquete, si la empresa de mensajería lo permite, para que veas en qué punto está hasta que te llegue.</p></details>
     <details><summary>¿Puedo devolver un producto?</summary><p>Sí, tienes <strong>14 días</strong> desde que lo recibes, sin tener que dar explicaciones. Consulta la <a href="/info/devoluciones" class="link" style="font-size:inherit">política de devoluciones</a>.</p></details>
     <details><summary>¿Qué formas de pago aceptáis?</summary><p>Tarjeta (Visa, Mastercard, American Express, Maestro), Apple Pay, Google Pay y Klarna (paga en 3 plazos o más tarde). Más información en <a href="/info/pagos" class="link" style="font-size:inherit">métodos de pago</a>.</p></details>` },
@@ -1117,7 +1117,7 @@ const PAGES = {
     <p>Trabajamos con <strong>varias empresas de mensajería</strong> y, para cada pedido, elegimos la mejor opción según <strong>rapidez, disponibilidad y precio</strong>.</p>
     <h2>1. ¿Dónde enviamos?</h2><p>Enviamos a <strong>toda España</strong>, también a localidades fuera de las grandes ciudades, según la cobertura de la empresa de mensajería.</p>
     <h2>2. ¿Con qué empresas de mensajería?</h2><p>Podemos usar varias empresas de mensajería según la rapidez, el precio y la disponibilidad del servicio para cada pedido, así que la empresa puede cambiar de un pedido a otro. Según la empresa, puede haber opciones como la entrega en punto de recogida o taquilla.</p>
-    <h2>3. ¿Cuánto tarda?</h2><p>El plazo de entrega es de <strong>1 a 3 días laborables</strong> desde la confirmación del pedido. Los fines de semana y los festivos no cuentan como días laborables. En épocas de mucho volumen el plazo puede variar según la capacidad de las empresas de mensajería.</p>
+    <h2>3. ¿Cuánto tarda?</h2><p>El plazo de entrega es de <strong>3 a 7 días laborables</strong> desde la confirmación del pedido. Los fines de semana y los festivos no cuentan como días laborables. En épocas de mucho volumen el plazo puede variar según la capacidad de las empresas de mensajería.</p>
     <h2>4. ¿Cuánto cuesta el envío?</h2><p><strong>No añadimos ningún coste por encima de lo que nos cobra la empresa de mensajería.</strong> El envío puede ser gratis en algunos pedidos o promociones. Verás el coste final del envío antes de terminar la compra.</p>
     <h2>5. ¿Hay pedido mínimo?</h2><p><strong>No hay importe mínimo.</strong> Puedes hacer un pedido de cualquier importe mientras haya stock.</p>
     <h2>6. ¿Y si un producto se agota?</h2><p>Si un producto de tu pedido ya no está disponible por un error de stock o un imprevisto, <strong>te avisaremos</strong> para buscar juntos la mejor solución.</p>
@@ -1171,7 +1171,7 @@ const PAGES = {
     <h2>4. Precios</h2><p>Los precios están en <strong>euros e incluyen el IVA</strong>. Son los vigentes en el momento de hacer el pedido. Podemos cambiar precios y ofertas sin previo aviso, pero eso no afecta a los pedidos ya confirmados, salvo en los casos que prevé la ley.</p>
     <h2>5. Pedidos y confirmación</h2><p>Al hacer un pedido nos envías una solicitud de compra de los productos elegidos. Lo procesaremos y te lo confirmaremos. Si un producto ya no está disponible o hay un error evidente en el precio o en la información, te avisaremos y el pedido podrá anularse según la ley.</p>
     <h2>6. Pago</h2><p>Las formas de pago se muestran al finalizar la compra. Más información en <a href="/info/pagos" class="link" style="font-size:inherit">métodos de pago</a>.</p>
-    <h2>7. Envío</h2><p>Enviamos a la dirección que indicas en el pedido, con entrega en 1 a 3 días laborables. Más información en la <a href="/info/envios" class="link" style="font-size:inherit">política de envíos</a>.</p>
+    <h2>7. Envío</h2><p>Enviamos a la dirección que indicas en el pedido, con entrega en 3 a 7 días laborables. Más información en la <a href="/info/envios" class="link" style="font-size:inherit">política de envíos</a>.</p>
     <h2>8. Devoluciones</h2><p>Tus derechos de desistimiento y las condiciones de devolución están en la <a href="/info/devoluciones" class="link" style="font-size:inherit">política de devoluciones</a>.</p>
     <h2>9. Garantía</h2><p>Los productos tienen la garantía legal que corresponda según el Real Decreto Legislativo 1/2007 (Ley General para la Defensa de los Consumidores y Usuarios) y la información de cada producto.</p>
     <h2>10. Propiedad intelectual</h2><p>Los contenidos del sitio (textos, imágenes, gráficos, logotipo y diseño) están protegidos. No se permite reproducirlos ni usarlos sin permiso de su titular.</p>
@@ -1437,7 +1437,7 @@ function pageGracias(sesion) {
       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
     <h1 style="font-size:clamp(30px,4vw,42px)">¡Gracias por tu compra!</h1>
     <p id="numPedido" style="color:var(--ink2);font-size:17px;margin:14px 0 6px">${sesion ? 'Confirmando tu pedido…' : ''}</p>
-    <p style="color:var(--muted);line-height:1.6">Te hemos enviado la confirmación y la factura por correo. Recibirás tu pedido en <strong>1 a 3 días laborables</strong> y te avisaremos con el número de seguimiento cuando salga.</p>
+    <p style="color:var(--muted);line-height:1.6">Te hemos enviado la confirmación y la factura por correo. Recibirás tu pedido en <strong>3 a 7 días laborables</strong> y te avisaremos con el número de seguimiento cuando salga.</p>
     <p style="color:var(--muted);line-height:1.6">En <a href="/cuenta" class="link" style="font-size:inherit">Mi cuenta</a> puedes seguir el pedido y descargar la factura: entra con el mismo correo, sin contraseña.</p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px">
       <a href="/" class="btn btn-brand">Seguir comprando</a>
@@ -1560,8 +1560,8 @@ function actualizarSEO(parts, active, nav) {
   const p = parts[0] === 'producto' ? byId(parts[1]) : null;
   const privada = ['carrito', 'cuenta', 'gracias', 'buscar'].includes(parts[0]) || (parts[0] === 'info' && ['aviso-legal', 'privacidad', 'cookies', 'terminos'].includes(parts[1]));
   let titulo, desc;
-  if (p) { titulo = `${p.rawName || p.name} | EpicOutlet.es`; desc = `${p.rawName || p.name} por ${eur(p.price)}${pct(p) > 0 ? ` (−${pct(p)} %)` : ''}. ${p.cond}. Envío en 1–3 días laborables y 14 días de devolución.`; }
-  else if (parts[0] === 'coleccion') { const n = String(catTitle(active)).replace(/&amp;/g, '&'); titulo = `${n} a precio de outlet | EpicOutlet.es`; desc = `${n} con descuentos de outlet: liquidaciones, sobrestock y reprecintados con el estado de cada producto indicado. Envío en 1–3 días.`; }
+  if (p) { titulo = `${p.rawName || p.name} | EpicOutlet.es`; desc = `${p.rawName || p.name} por ${eur(p.price)}${pct(p) > 0 ? ` (−${pct(p)} %)` : ''}. ${p.cond}. Envío en 3–7 días laborables y 14 días de devolución.`; }
+  else if (parts[0] === 'coleccion') { const n = String(catTitle(active)).replace(/&amp;/g, '&'); titulo = `${n} a precio de outlet | EpicOutlet.es`; desc = `${n} con descuentos de outlet: liquidaciones, sobrestock y reprecintados con el estado de cada producto indicado. Envío en 3–7 días.`; }
   else if (parts[0] === 'info' && PAGES[parts[1]]) titulo = `${PAGES[parts[1]].title} | EpicOutlet.es`;
   else if (parts[0] === 'gracias') titulo = '¡Gracias por tu compra! | EpicOutlet.es';
   else if (privada && parts[0] !== 'info') titulo = `${{ carrito: 'Carrito', cuenta: 'Mi cuenta', buscar: 'Buscar' }[parts[0]]} | EpicOutlet.es`;

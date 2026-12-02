@@ -19,8 +19,8 @@ const esRegalo = p => ['tecnologia', 'navidad'].includes(claveCol(p.categoria ||
 const INFO = {
   historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: productos interesantes a precio de outlet, de liquidaciones, sobrestock y devoluciones.'],
   contacto: ['Contacto', 'Escríbenos sobre pedidos, productos, envíos o devoluciones. Te respondemos de lunes a viernes de 9:00 a 17:00.'],
-  faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, envíos en 1–3 días, devoluciones en 14 días y formas de pago.'],
-  envios: ['Política de envíos', 'Enviamos a toda España con entrega en 1 a 3 días laborables. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
+  faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, envíos en 3–7 días, devoluciones en 14 días y formas de pago.'],
+  envios: ['Política de envíos', 'Enviamos a toda España con entrega en 3 a 7 días laborables. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
   devoluciones: ['Política de devoluciones', 'Tienes 14 días para devolver tu compra. Te explicamos cómo hacerlo, quién paga el envío y cómo es el reembolso.'],
   pagos: ['Métodos de pago', 'Paga con tarjeta Visa, Mastercard, American Express o Maestro, Apple Pay, Google Pay o Klarna a plazos, con pago seguro 3D Secure.'],
   'aviso-legal': ['Aviso legal', 'Datos del titular de EpicOutlet.es y condiciones de uso del sitio web.'],
@@ -81,7 +81,7 @@ async function paginaProducto(clave) {
   const imgs = (p.imagenes || []).filter(u => /^https:\/\//.test(u));
   const precio = Number(p.precio), descuento = pct(p);
   const titulo = `${recorta(p.nombre, 62)} | EpicOutlet.es`;
-  const descripcion = recorta(`${p.nombre} por ${eur(precio)}${descuento ? ` (−${descuento} %)` : ''}. ${ESTADO_TXT[p.estado] || p.estado}. Envío en 1–3 días y 14 días de devolución.`, 160);
+  const descripcion = recorta(`${p.nombre} por ${eur(precio)}${descuento ? ` (−${descuento} %)` : ''}. ${ESTADO_TXT[p.estado] || p.estado}. Envío en 3–7 días y 14 días de devolución.`, 160);
   let envio = null;
   try { const a = await sb('ajustes?clave=eq.envio&select=valor'); const v = a[0] && a[0].valor; if (v && v.precio != null) envio = { precio: Number(v.precio), gratisDesde: v.gratisDesde != null && v.gratisDesde !== '' ? Number(v.gratisDesde) : null }; } catch (e) {}
   const oferta = {
@@ -116,7 +116,7 @@ async function paginaProducto(clave) {
     <p>Estado: ${esc(ESTADO_TXT[p.estado] || p.estado)}${p.marca ? ` · Marca: ${esc(p.marca)}` : ''}</p>
     ${(p.descripcion || '').split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}
     ${specs.length ? `<dl>${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-    <p>Envío a toda España en 1–3 días laborables. 14 días para devolverlo.</p>
+    <p>Envío a toda España en 3–7 días laborables. 14 días para devolverlo.</p>
   </article>
 </div>`;
   return montar({ titulo, descripcion, url, imagen: imgs[0], ogType: 'product', cuerpo,
@@ -141,7 +141,7 @@ async function paginaColeccion(clave) {
   const url = `${SITIO}/coleccion/${encodeURIComponent(clave)}`;
   const max = Math.max(0, ...lista.map(pct));
   const titulo = clave === 'todo' ? 'Todos los productos de outlet | EpicOutlet.es' : `${nombre} a precio de outlet${max >= 10 ? ` (hasta −${max} %)` : ''} | EpicOutlet.es`;
-  const descripcion = recorta(`${nombre} con descuentos de outlet: ${lista.length} producto${lista.length === 1 ? '' : 's'} de liquidaciones, sobrestock y reprecintados${max >= 10 ? `, hasta −${max} %` : ''}. Estado indicado en cada producto. Envío en 1–3 días.`, 160);
+  const descripcion = recorta(`${nombre} con descuentos de outlet: ${lista.length} producto${lista.length === 1 ? '' : 's'} de liquidaciones, sobrestock y reprecintados${max >= 10 ? `, hasta −${max} %` : ''}. Estado indicado en cada producto. Envío en 3–7 días.`, 160);
   const cuerpo = `<div class="wrap" style="padding:24px 16px 48px">
   <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <span>${esc(nombre)}</span></nav>
   <h1>${esc(nombre)}</h1>
