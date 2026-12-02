@@ -7,6 +7,29 @@ const { pedirEnAliExpress } = require('./_ae-pedido.js');
 const cuerpo = req => typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
 const leerAj = async () => { const f = await db('ajustes?clave=eq.aliexpress&select=valor'); return (f && f[0] && f[0].valor) || {}; };
 
+// «Top ventas»: de los productos de AliExpress publicados y con stock, los que más se venden en AliExpress
+async function marcarTop(n) {
+  const { todas } = require('./_srv.js');
+  const lista = await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id,origen_url,productos!inner(id,nombre,stock,publicado)&productos.publicado=eq.true&productos.stock=gt.0&order=producto_id');
+  if (!lista.length) throw new Error('No hay productos de AliExpress publicados y con stock.');
+  const inicio = Date.now(), datos = []; let i = 0, sinLeer = 0;
+  const trabajador = async () => {
+    while (i < lista.length && Date.now() - inicio < 45000) {
+      const x = lista[i++];
+      try { const d = await AE.producto(new URL(x.origen_url)); if (d.disponible) datos.push({ id: x.producto_id, nombre: x.productos.nombre, ventas: d.ventas || 0, valoracion: d.valoracion }); }
+      catch (e) { sinLeer++; }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, trabajador));
+  if (!datos.length) throw new Error('No he podido leer las ventas en AliExpress. ¿Está conectado?');
+  // más vendidos primero; a igualdad, mejor valorados
+  datos.sort((a, b) => b.ventas - a.ventas || (b.valoracion || 0) - (a.valoracion || 0));
+  const elegidos = datos.slice(0, n);
+  await db('productos?top=eq.true', { method: 'PATCH', body: JSON.stringify({ top: false }) });
+  await db(`productos?id=in.(${elegidos.map(x => x.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ top: true }) });
+  return { ok: true, revisados: datos.length + sinLeer, total: lista.length, sinLeer, top: elegidos };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const op0 = String(req.query.op || '');
@@ -29,6 +52,7 @@ module.exports = async (req, res) => {
       await db('ajustes', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ clave: 'aliexpress', valor: aj }) });
       return res.status(200).json({ ok: true, auto: aj.auto !== false, pagarSolo: !!aj.pagarSolo });
     }
+    if (op === 'top' && req.method === 'POST') return res.status(200).json(await marcarTop(Math.min(30, Math.max(4, parseInt(cuerpo(req).n, 10) || 12))));
     if (op === 'pedir' && req.method === 'POST') return res.status(200).json(await pedirEnAliExpress(String(cuerpo(req).id || ''), { manual: true }));
     if (!AE.configurado()) return res.status(400).json({ error: 'Faltan ALIEXPRESS_APP_KEY y ALIEXPRESS_APP_SECRET en Vercel (Settings → Environment Variables). Después vuelve a desplegar.' });
     if (op === 'url') return res.status(200).json({ url: AE.urlAutorizar() });

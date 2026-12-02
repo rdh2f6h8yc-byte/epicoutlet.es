@@ -378,6 +378,7 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
+    <button class="btn b-line" id="topAE" style="margin-bottom:12px">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
     <div class="card" style="padding:12px 18px">
@@ -402,6 +403,17 @@ function pintarLista() {
   $('#filtro').value = filtro;
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
+  if ($('#topAE')) $('#topAE').onclick = async () => {
+    if (!confirm('Miro en AliExpress cuánto se vende cada producto que tienes a la venta y marco como «Top ventas» los 12 más vendidos (se quitan los que estaban marcados). ¿Seguimos?')) return;
+    const b = $('#topAE'); b.disabled = true; b.textContent = 'Mirando las ventas en AliExpress… (hasta 1 minuto)';
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=top', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ n: 12 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido hacer');
+      await cargar(); pintar();
+      alert(`⭐ Top ventas actualizado (${d.revisados} de ${d.total} productos revisados):\n\n` + d.top.map((x, k) => `${k + 1}. ${x.nombre.slice(0, 60)} · ${x.ventas.toLocaleString('es-ES')} vendidos`).join('\n'));
+    } catch (e) { b.disabled = false; b.textContent = '⭐ Poner en «Top ventas» los más vendidos en AliExpress'; alert(e.message); }
+  };
   if ($('#verRet')) $('#verRet').onclick = e => { e.preventDefault(); filtro = 'ret'; pintarLista(); };
   $('#busca').oninput = e => { busca = e.target.value; const pos = e.target.selectionStart; pintarLista(); const i = $('#busca'); i.focus(); i.setSelectionRange(pos, pos); };
   $('#nuevo').onclick = () => abrirEditor(vacio());

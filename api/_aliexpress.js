@@ -167,6 +167,8 @@ async function producto(url) {
   const marca = (comoLista(r.ae_item_properties).find(p => /^(brand name|marca)$/i.test(p.attr_name || '')) || {}).attr_value || '';
   return {
     tipo: 'producto', url: `https://es.aliexpress.com/item/${id}.html`, proveedor: 'aliexpress',
+    ventas: num(base.sales_count != null ? base.sales_count : base.order_count != null ? base.order_count : base.lastest_volume) || 0,
+    valoracion: num(base.avg_evaluation_rating) || null, opiniones: num(base.evaluation_count) || 0,
     nombre: String(base.subject || '').trim(), precio: elegido.precio || null, pvp: elegido.pvp && elegido.pvp > (elegido.precio || 0) ? elegido.pvp : null,
     moneda: 'EUR', imagenes: fotos, descripcion: texto(base.detail || base.mobile_detail).slice(0, 6000), marca: /^(none|no brand|ninguno)$/i.test(marca) ? '' : marca,
     sku: [id, elegido.id].filter(Boolean).join(':'), caracteristicas, estado: 'Nuevo', disponible: (elegido.stock || 0) > 0,
