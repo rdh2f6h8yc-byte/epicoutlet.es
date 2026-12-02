@@ -404,7 +404,8 @@ function pintarLista() {
   $('#filtro').value = filtro;
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
-  if ($('#compAE')) $('#compAE').onclick = () => comprobarAE([]);
+  if ($('#compAE')) $('#compAE').onclick = () => comprobarAE();
+  if (COMP) pintarComprobacion();
   if ($('#sinTachAE')) $('#sinTachAE').onclick = async () => {
     if (!confirm('El «precio original» de AliExpress suele estar inflado y en España el precio tachado tiene que ser el más bajo que hayas tenido en los últimos 30 días. ¿Quito el precio tachado de todos los productos de AliExpress?')) return;
     try {
@@ -436,32 +437,56 @@ function pintarLista() {
 
 /* ---------- Importar ---------- */
 /* ---------- AliExpress (API oficial de dropshipping) ---------- */
-async function comprobarAE(ocultar) {
+let COMP = null;
+async function comprobarAE() {
   const box = $('#compRes'), b = $('#compAE'); if (!box) return;
-  if (b) { b.disabled = true; b.textContent = 'Comprobando en AliExpress… (hasta 1 minuto)'; }
-  box.innerHTML = '<div class="msg info" style="margin-bottom:12px">Leyendo cada producto en AliExpress: desde dónde se envía, envío, aranceles y beneficio…</div>';
+  if (b) b.disabled = true;
+  COMP = { filas: [], total: 0, sinLeer: 0 };
+  let desde = 0;
   try {
-    const r = await fetch('/api/admin?a=aliexpress&op=comprobar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ ocultar }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido comprobar');
-    if (ocultar.length) { await cargar(); }
-    const fila = f => `<tr><td style="padding:6px 8px">${esc(String(f.nombre).slice(0, 70))}</td><td style="padding:6px 8px;white-space:nowrap">${f.espana ? '🇪🇸 España' : f.fueraUE ? '🌏 Fuera UE' : esc(f.desde || '¿?')}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${f.coste != null ? eur(f.coste) : '—'}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${eur(f.precio)}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;font-weight:700;color:${f.beneficio > 0 ? 'var(--ok)' : 'var(--err)'}">${f.beneficio != null ? eur(f.beneficio) : '—'}</td></tr>`;
-    pintar();
-    const box2 = $('#compRes'); if (!box2) return;
-    box2.innerHTML = `<div class="card stack" style="margin-bottom:14px">
-      <h2 style="font-size:19px">Comprobación de productos de AliExpress</h2>
-      ${d.ocultados ? `<div class="msg ok">${d.ocultados} producto${d.ocultados === 1 ? '' : 's'} pasado${d.ocultados === 1 ? '' : 's'} a borrador.</div>` : ''}
-      <div class="small">${d.revisados} de ${d.total} revisados${d.incompleto ? ' (vuelve a pulsar para revisar el resto)' : ''}${d.sinLeer ? ` · ${d.sinLeer} sin poder leer` : ''}</div>
-      <div class="row" style="gap:16px;flex-wrap:wrap"><span>🇪🇸 <strong>${d.espana}</strong> desde España</span><span>🌏 <strong>${d.fueraUE}</strong> de fuera de la UE (+6,05 € de aranceles)</span><span>🔴 <strong>${d.perdidas}</strong> con pérdidas</span><span>⛔ <strong>${d.agotados}</strong> agotados</span></div>
-      <div class="small muted">Beneficio aproximado por unidad: precio sin IVA − coste en AliExpress (producto + envío + aranceles) − comisión de Stripe. No incluye lo que cobras de envío al cliente. Los costes se han actualizado.</div>
-      ${d.fueraUE || d.perdidas || d.agotados ? `<div class="row" style="gap:8px;flex-wrap:wrap">
-        ${d.fueraUE ? '<button class="btn b-dark" data-ocu="fueraUE">Pasar a borrador los de fuera de la UE</button>' : ''}
-        ${d.perdidas ? '<button class="btn b-line" data-ocu="perdidas">Pasar a borrador los que dan pérdidas</button>' : ''}
-        ${d.agotados ? '<button class="btn b-line" data-ocu="agotados">Pasar a borrador los agotados</button>' : ''}</div>` : '<div class="msg ok">✅ Todo bien: todos se envían desde la UE y dejan beneficio.</div>'}
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--muted)"><th style="padding:6px 8px">Producto</th><th style="padding:6px 8px">Se envía desde</th><th style="padding:6px 8px;text-align:right">Coste real</th><th style="padding:6px 8px;text-align:right">Tu precio</th><th style="padding:6px 8px;text-align:right">Beneficio</th></tr></thead><tbody>${d.filas.map(fila).join('')}</tbody></table></div>
-    </div>`;
-    box2.querySelectorAll('[data-ocu]').forEach(x => x.onclick = () => { if (confirm('Pasarán a borrador (no se borran, puedes revisarlos y volver a publicarlos). ¿Seguimos?')) comprobarAE([x.dataset.ocu]); });
-  } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; if (b) { b.disabled = false; b.textContent = '🔎 Comprobar productos de AliExpress'; } }
+    do {
+      box.innerHTML = `<div class="msg info" style="margin-bottom:12px">Comprobando en AliExpress… ${COMP.filas.length + COMP.sinLeer}${COMP.total ? ' de ' + COMP.total : ''} productos. No cierres esta pantalla.</div>`;
+      const r = await fetch('/api/admin?a=aliexpress&op=comprobar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ desde }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido comprobar');
+      COMP.total = d.total; COMP.sinLeer += d.sinLeer; COMP.filas.push(...d.filas);
+      desde = d.siguiente;
+    } while (desde != null && vista === 'lista');
+    pintarComprobacion();
+  } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; }
+  if ($('#compAE')) $('#compAE').disabled = false;
+}
+function pintarComprobacion(msg) {
+  const box = $('#compRes'); if (!box || !COMP) return;
+  const F = COMP.filas, fuera = F.filter(f => f.fueraUE), perd = F.filter(f => f.beneficio != null && f.beneficio <= 0), agot = F.filter(f => !f.disponible);
+  const fila = f => `<tr><td style="padding:6px 8px">${esc(String(f.nombre).slice(0, 70))}</td><td style="padding:6px 8px;white-space:nowrap">${f.espana ? '🇪🇸 España' : f.fueraUE ? '🌏 Fuera UE' : esc(f.desde || '¿?')}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${f.coste != null ? eur(f.coste) : '—'}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${eur(f.precio)}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;font-weight:700;color:${f.beneficio > 0 ? 'var(--ok)' : 'var(--err)'}">${f.beneficio != null ? eur(f.beneficio) : '—'}</td></tr>`;
+  box.innerHTML = `<div class="card stack" style="margin-bottom:14px">
+    <h2 style="font-size:19px">Comprobación de productos de AliExpress</h2>
+    ${msg ? `<div class="msg ok">${msg}</div>` : ''}
+    <div class="small">${F.length} de ${COMP.total} revisados${COMP.sinLeer ? ` · ${COMP.sinLeer} sin poder leer (AliExpress no respondió; vuelve a comprobar más tarde)` : ''}</div>
+    <div class="row" style="gap:16px;flex-wrap:wrap"><span>🇪🇸 <strong>${F.filter(f => f.espana).length}</strong> desde España</span><span>🌏 <strong>${fuera.length}</strong> de fuera de la UE (+6,05 € de aranceles)</span><span>🔴 <strong>${perd.length}</strong> con pérdidas</span><span>⛔ <strong>${agot.length}</strong> agotados</span></div>
+    <div class="small muted">Beneficio aproximado por unidad: precio sin IVA − coste real en AliExpress (producto + envío + aranceles, sin IVA) − comisión de Stripe. No incluye lo que cobras de envío al cliente. Los costes ya se han actualizado.</div>
+    ${perd.length ? `<button class="btn b-dark" data-acc="precio" data-q="perd">Recalcular el precio de los ${perd.length} que dan pérdidas (coste real + tu margen)</button>` : ''}
+    ${fuera.length ? `<button class="btn b-line" data-acc="borrador" data-q="fuera">Pasar a borrador los ${fuera.length} de fuera de la UE</button>` : ''}
+    ${perd.length ? `<button class="btn b-line" data-acc="borrador" data-q="perd">Pasar a borrador los ${perd.length} que dan pérdidas</button>` : ''}
+    ${agot.length ? `<button class="btn b-line" data-acc="borrador" data-q="agot">Pasar a borrador los ${agot.length} agotados</button>` : ''}
+    ${!fuera.length && !perd.length && !agot.length ? '<div class="msg ok">✅ Todo bien: todos se envían desde la UE y dejan beneficio.</div>' : ''}
+    <details><summary class="small" style="cursor:pointer">Ver la lista (${F.length})</summary>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--muted)"><th style="padding:6px 8px">Producto</th><th style="padding:6px 8px">Se envía desde</th><th style="padding:6px 8px;text-align:right">Coste real</th><th style="padding:6px 8px;text-align:right">Tu precio</th><th style="padding:6px 8px;text-align:right">Beneficio</th></tr></thead><tbody>${[...F].sort((a, b) => (a.beneficio ?? 0) - (b.beneficio ?? 0)).map(fila).join('')}</tbody></table></div></details>
+  </div>`;
+  box.querySelectorAll('[data-acc]').forEach(x => x.onclick = async () => {
+    const grupo = { perd, fuera, agot }[x.dataset.q], acc = x.dataset.acc;
+    const txt = acc === 'precio' ? `Se pondrá a estos ${grupo.length} productos el precio que sale de su coste real con tu margen (Ajustes). Algunos subirán bastante.` : `Estos ${grupo.length} productos pasarán a borrador (no se borran; puedes revisarlos y volver a publicarlos).`;
+    if (!confirm(txt + ' ¿Seguimos?')) return;
+    x.disabled = true; x.textContent = 'Aplicando…';
+    try {
+      const r = await fetch('/api/admin?a=aliexpress&op=aplicar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: acc, ids: grupo.map(f => f.id) }) });
+      const d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido aplicar');
+      if (acc === 'borrador') COMP.filas = COMP.filas.filter(f => !grupo.includes(f));
+      await cargar(); pintar();
+      pintarComprobacion(acc === 'precio' ? `Precio recalculado en ${d.hechos} productos. Vuelve a comprobar para ver el beneficio nuevo.` : `${d.hechos} productos pasados a borrador.`);
+    } catch (e) { alert(e.message); x.disabled = false; }
+  });
 }
 
 let AE_EST = null;

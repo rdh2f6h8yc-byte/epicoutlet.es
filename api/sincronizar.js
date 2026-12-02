@@ -153,7 +153,11 @@ module.exports = async (req, res) => {
   }
 
   // Solo se revisan los productos publicados: los retirados por estar agotados no se vuelven a comprobar
-  const lista = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos!inner(id,nombre,precio,stock,publicado)&productos.publicado=eq.true&order=producto_id');
+  const listaTodos = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos!inner(id,nombre,precio,stock,publicado)&productos.publicado=eq.true&order=producto_id');
+  // AliExpress limita las consultas diarias de la API: sus productos se revisan una vez al día (las demás vueltas, no).
+  // Al pagar se sigue comprobando cada producto en directo.
+  if (S.ronda.conAE == null) S.ronda.conAE = !S.aeRevisado || Date.now() - new Date(S.aeRevisado).getTime() > 20 * 3600e3 || S.manual;
+  const lista = S.ronda.conAE ? listaTodos : listaTodos.filter(x => !/aliexpress\./i.test(x.origen_url || ''));
   const R = S.ronda;
   R.retiradosYa = R.retiradosYa || 0; R.agotados = R.agotados || []; R.pendientes = R.pendientes || [];
   let i = S.cursor || 0;
@@ -235,6 +239,7 @@ module.exports = async (req, res) => {
       } catch (e) {}
     }
   }
+  if (R.conAE) S.aeRevisado = new Date().toISOString();
   S.ultima = { fecha: new Date().toISOString(), total: lista.length, ...R };
   delete S.enCurso; delete S.ronda; delete S.cursor; delete S.latido;
   await guardar();

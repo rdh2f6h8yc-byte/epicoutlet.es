@@ -7,39 +7,72 @@ const { pedirEnAliExpress } = require('./_ae-pedido.js');
 const cuerpo = req => typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
 const leerAj = async () => { const f = await db('ajustes?clave=eq.aliexpress&select=valor'); return (f && f[0] && f[0].valor) || {}; };
 
-// Comprobar todos los productos de AliExpress: desde dónde se envían, coste real y si dejan beneficio.
-// Con «ocultar», los que vienen de fuera de la UE o dan pérdidas pasan a borrador (no se borran).
-async function comprobarProductos({ ocultar = [] } = {}) {
+// Comprobar los productos de AliExpress por tandas (desde → siguiente): desde dónde se envían, coste real
+// (producto + envío + aranceles) y beneficio. Actualiza el coste guardado. No cambia nada más.
+async function comprobarProductos({ desde = 0 } = {}) {
   const { todas } = require('./_srv.js');
   const lista = await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id,origen_url,coste,productos!inner(id,nombre,precio,stock,publicado)&productos.publicado=eq.true&order=producto_id');
-  const inicio = Date.now(), filas = []; let i = 0, sinLeer = 0;
+  const inicio = Date.now(), filas = []; let i = Math.max(0, desde), sinLeer = 0;
+  const leer = async x => {
+    for (let intento = 0; intento < 3; intento++) {
+      try { return await AE.producto(new URL(x.origen_url)); }
+      catch (e) { if (intento === 2 || /no está conectado|caducado/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1200 * (intento + 1))); }
+    }
+  };
   const trabajador = async () => {
-    while (i < lista.length && Date.now() - inicio < 50000) {
+    while (i < lista.length && Date.now() - inicio < 45000) {
       const x = lista[i++];
       try {
-        const d = await AE.producto(new URL(x.origen_url));
+        const d = await leer(x);
         const precio = Number(x.productos.precio), coste = d.precio;
-        // beneficio aproximado: precio sin IVA − coste (el coste de AliExpress ya lleva IVA) − comisión de Stripe (~1,5 % + 0,25 €)
+        // beneficio aproximado: precio sin IVA − coste sin IVA (AliExpress cobra con IVA) − comisión de Stripe (~1,5 % + 0,25 €)
         const beneficio = coste != null ? Math.round((precio / 1.21 - coste / 1.21 - (precio * 0.015 + 0.25)) * 100) / 100 : null;
         filas.push({ id: x.producto_id, nombre: x.productos.nombre, precio, coste, beneficio, espana: !!(d.aliexpress && d.aliexpress.desde_espana) || (d.envio && d.envio.desde === 'ES'),
           fueraUE: !!d.fueraUE, desde: (d.envio && d.envio.desde) || (d.aliexpress && d.aliexpress.desde_espana ? 'ES' : ''), disponible: !!d.disponible });
         if (coste != null && Math.abs(coste - Number(x.coste || 0)) >= 0.01) await db(`productos_privado?producto_id=eq.${x.producto_id}`, { method: 'PATCH', body: JSON.stringify({ coste }) });
-      } catch (e) { sinLeer++; }
+      } catch (e) { sinLeer++; if (/no está conectado|caducado/i.test(e.message)) throw e; }
     }
   };
-  await Promise.all(Array.from({ length: 6 }, trabajador));
-  let ocultados = 0;
-  if (ocultar.length) {
-    const ids = filas.filter(f => (ocultar.includes('fueraUE') && f.fueraUE) || (ocultar.includes('perdidas') && f.beneficio != null && f.beneficio <= 0) || (ocultar.includes('agotados') && !f.disponible)).map(f => f.id);
-    for (let k = 0; k < ids.length; k += 150) { await db(`productos?id=in.(${ids.slice(k, k + 150).join(',')})`, { method: 'PATCH', body: JSON.stringify({ publicado: false }) }); }
-    ocultados = ids.length;
+  await Promise.all(Array.from({ length: 3 }, trabajador));
+  return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, sinLeer, filas };
+}
+
+// Precio de venta con tus ajustes (margen, IVA, redondeo): el mismo cálculo que el importador
+function precioCon(aj, coste, cat) {
+  const c = Number(coste); if (!(c > 0)) return null;
+  const iva = Number(aj.iva) || 21;
+  const margen = aj.cat && aj.cat[cat] != null && aj.cat[cat] !== '' ? Number(aj.cat[cat]) : Number(aj.margen != null ? aj.margen : 40);
+  const x = (aj.costeConIva ? c / (1 + iva / 100) : c) * (1 + margen / 100) * (1 + iva / 100);
+  if (aj.redondeo === 'no') return Math.round(x * 100) / 100;
+  const fin = aj.redondeo === '99' ? 0.01 : 0.10;
+  let r = Math.ceil(x) - fin; if (r < x - 1e-9) r += 1;
+  return Math.round(r * 100) / 100;
+}
+
+// Acciones sobre los productos que elijas tras comprobar: pasar a borrador o recalcular el precio con el coste real
+async function aplicar({ accion, ids }) {
+  ids = (ids || []).map(Number).filter(n => n > 0);
+  if (!ids.length) return { ok: true, hechos: 0 };
+  if (accion === 'borrador') {
+    for (let k = 0; k < ids.length; k += 150) await db(`productos?id=in.(${ids.slice(k, k + 150).join(',')})`, { method: 'PATCH', body: JSON.stringify({ publicado: false }) });
+    return { ok: true, hechos: ids.length };
   }
-  return {
-    ok: true, total: lista.length, revisados: filas.length, sinLeer, incompleto: i < lista.length, ocultados,
-    espana: filas.filter(f => f.espana).length, fueraUE: filas.filter(f => f.fueraUE).length,
-    perdidas: filas.filter(f => f.beneficio != null && f.beneficio <= 0).length, agotados: filas.filter(f => !f.disponible).length,
-    filas: filas.sort((a, b) => (b.fueraUE - a.fueraUE) || ((a.beneficio ?? 0) - (b.beneficio ?? 0)))
-  };
+  if (accion === 'precio') {
+    const [ajf] = await db('ajustes?clave=eq.precios&select=valor'); const aj = (ajf && ajf.valor) || {};
+    let hechos = 0;
+    for (let k = 0; k < ids.length; k += 150) {
+      const parte = ids.slice(k, k + 150).join(',');
+      const priv = await db(`productos_privado?producto_id=in.(${parte})&select=producto_id,coste`);
+      const prods = await db(`productos?id=in.(${parte})&select=id,categoria`);
+      for (const p of prods) {
+        const c = (priv.find(x => x.producto_id === p.id) || {}).coste;
+        const nuevo = precioCon(aj, c, p.categoria);
+        if (nuevo) { await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ precio: nuevo, precio_anterior: null }) }); hechos++; }
+      }
+    }
+    return { ok: true, hechos };
+  }
+  throw new Error('Acción no válida');
 }
 
 // «Top ventas»: de los productos de AliExpress publicados y con stock, los que más se venden en AliExpress
@@ -97,7 +130,8 @@ module.exports = async (req, res) => {
       }
       return res.status(200).json({ ok: true, quitados: n });
     }
-    if (op === 'comprobar' && req.method === 'POST') { const b = cuerpo(req); return res.status(200).json(await comprobarProductos({ ocultar: Array.isArray(b.ocultar) ? b.ocultar : [] })); }
+    if (op === 'comprobar' && req.method === 'POST') return res.status(200).json(await comprobarProductos({ desde: parseInt(cuerpo(req).desde, 10) || 0 }));
+    if (op === 'aplicar' && req.method === 'POST') return res.status(200).json(await aplicar(cuerpo(req)));
     if (op === 'top' && req.method === 'POST') return res.status(200).json(await marcarTop(Math.min(30, Math.max(4, parseInt(cuerpo(req).n, 10) || 12))));
     if (op === 'pedir' && req.method === 'POST') return res.status(200).json(await pedirEnAliExpress(String(cuerpo(req).id || ''), { manual: true }));
     if (!AE.configurado()) return res.status(400).json({ error: 'Faltan ALIEXPRESS_APP_KEY y ALIEXPRESS_APP_SECRET en Vercel (Settings → Environment Variables). Después vuelve a desplegar.' });
