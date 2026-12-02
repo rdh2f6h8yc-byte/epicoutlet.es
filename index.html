@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>try{if(new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',month:'numeric'}).format(new Date())==='12'||/[?&]navidad=1/.test(location.search))document.documentElement.classList.add('navidad')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--SEO-->
 <title>EpicOutlet.es — Outlet online: liquidaciones, sobrestock y reprecintados</title>
@@ -443,6 +444,33 @@ footer.site{background:var(--ink);color:#C9C9CF;padding:56px 0 32px}
   .bnav .badge{position:absolute;top:2px;left:calc(50% + 4px);min-width:18px;height:18px;font-size:10px}
   .toast{bottom:90px}
 }
+
+/* ===== Modo navideño (solo en diciembre: clase .navidad en <html>) ===== */
+html.navidad .topbar{background:linear-gradient(90deg,#7E0C20,#B3122E 50%,#7E0C20)}
+html.navidad .topbar .hl{color:#FFE08A}
+html.navidad header.site{border-bottom-color:transparent}
+html.navidad header.site::after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:16px;pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 70%,#FF3B30 0 4px,transparent 5px) 0 0/128px 16px repeat-x,
+    radial-gradient(circle at 50% 70%,#FFCC00 0 4px,transparent 5px) 32px 0/128px 16px repeat-x,
+    radial-gradient(circle at 50% 70%,#2ECC71 0 4px,transparent 5px) 64px 0/128px 16px repeat-x,
+    radial-gradient(circle at 50% 70%,#3B82F6 0 4px,transparent 5px) 96px 0/128px 16px repeat-x,
+    linear-gradient(#3A3A40,#3A3A40) 0 4px/100% 1.5px no-repeat;
+  filter:drop-shadow(0 0 3px rgba(255,220,120,.55));animation:luces 2.4s steps(2) infinite}
+@keyframes luces{0%{filter:drop-shadow(0 0 3px rgba(255,220,120,.6)) brightness(1.05)}50%{filter:drop-shadow(0 0 1px rgba(255,220,120,.2)) brightness(.8)}}
+html.navidad header.site .logo{position:relative}
+html.navidad header.site .logo::before{content:"";position:absolute;left:-9px;top:-11px;width:26px;height:22px;transform:rotate(-24deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 44'%3E%3Cpath d='M6 34 C10 14 24 4 38 6 C46 8 50 16 48 24 C44 18 38 16 34 18 C30 22 30 28 32 34 Z' fill='%23D7192D'/%3E%3Crect x='2' y='31' width='34' height='9' rx='4.5' fill='%23fff' stroke='%23E6E6EA'/%3E%3Ccircle cx='47' cy='27' r='5' fill='%23fff' stroke='%23E6E6EA'/%3E%3C/svg%3E") no-repeat center/contain}
+html.navidad .hero-main{background:radial-gradient(circle at 92% 12%,rgba(255,255,255,.75) 0 2px,transparent 3px) 0 0/46px 46px,linear-gradient(135deg,#FFF1E7,#FFE9EC)}
+html.navidad .hero-main .pill{color:#B3122E}
+#nieve{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden;display:none}
+html.navidad #nieve{display:block}
+#nieve i{position:absolute;top:-12px;width:var(--t);height:var(--t);border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 3px rgba(0,0,0,.12);
+  animation:caer var(--d) linear var(--r) infinite;will-change:transform}
+@keyframes caer{to{transform:translate3d(var(--x),110vh,0)}}
+html.navidad .felices{display:block}
+.felices{display:none;text-align:center;color:#FFE08A;font-size:14px;margin:0 0 18px}
+@media (prefers-reduced-motion:reduce){#nieve{display:none!important}html.navidad header.site::after{animation:none}}
 </style>
 </head>
 <body>
@@ -796,8 +824,11 @@ function pageHome() {
     </section>
     <section class="hero">
       <div class="hero-main">
-        <span class="pill">Tu outlet de confianza</span>
-        <h1>Lo bueno,<br>a precio de outlet.</h1>
+        ${document.documentElement.classList.contains('navidad')
+          ? `<span class="pill">🎄 Especial Navidad</span>
+        <h1>Regalos buenos,<br>a precio de outlet.</h1>`
+          : `<span class="pill">Tu outlet de confianza</span>
+        <h1>Lo bueno,<br>a precio de outlet.</h1>`}
         <p>Liquidaciones de stock, sobrestock, devoluciones y productos reprecintados de marcas que conoces. Cada ficha te dice el estado exacto del producto.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <a href="/coleccion/todo" class="btn btn-brand">Ver ofertas</a>
@@ -1688,6 +1719,21 @@ async function cargarProductos() {
 $('#year').textContent = new Date().getFullYear();
 if (!$('#app').innerHTML.trim()) $('#app').innerHTML = '<div class="wrap" style="padding:80px 24px;text-align:center;color:var(--muted)">Cargando productos…</div>';
 iniciarCookies();
+// Navidad: copos de nieve (pocos, solo decorativos) y felicitación en el pie
+if (document.documentElement.classList.contains('navidad')) {
+  try {
+    const n = document.createElement('div'); n.id = 'nieve'; n.setAttribute('aria-hidden', 'true');
+    const cuantos = matchMedia('(max-width:700px)').matches ? 14 : 26;
+    for (let k = 0; k < cuantos; k++) {
+      const c = document.createElement('i'), t = 3 + Math.random() * 4;
+      c.style.cssText = `left:${Math.random() * 100}%;--t:${t.toFixed(1)}px;--d:${(9 + Math.random() * 10).toFixed(1)}s;--r:-${(Math.random() * 18).toFixed(1)}s;--x:${(Math.random() * 80 - 40).toFixed(0)}px;opacity:${(.5 + t / 14).toFixed(2)}`;
+      n.appendChild(c);
+    }
+    document.body.appendChild(n);
+    const fb = document.querySelector('footer.site .fbot');
+    if (fb) fb.insertAdjacentHTML('beforebegin', '<p class="felices">🎄 Felices fiestas de parte de todo el equipo de EpicOutlet.es</p>');
+  } catch (e) {}
+}
 // Aviso ligero al servidor (una vez por visita): así la revisión de stock se mantiene al día
 try { if (!sessionStorage.getItem('eo_lat')) { sessionStorage.setItem('eo_lat', '1'); navigator.sendBeacon ? navigator.sendBeacon('/api/tienda?a=latido') : fetch('/api/tienda?a=latido', { method: 'POST', keepalive: true }); } } catch (e) {}
 (() => { const t = $('#tbXmas'); if (t && enNavidad()) { t.textContent = aTiempoNavidad() ? '🎄 ' + NAVIDAD.texto : '🎁 Pide ya para Reyes'; t.hidden = false; } })();
