@@ -37,6 +37,32 @@ async function comprobarProductos({ desde = 0 } = {}) {
   return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, sinLeer, filas };
 }
 
+// SEO: título corto y claro, descripción y características de AliExpress para cada producto publicado (por tandas de 45 s)
+async function mejorarSEO({ desde = 0 } = {}) {
+  const { todas } = require('./_srv.js');
+  const { mejoras } = require('./_seo.js');
+  const lista = await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id,origen_url,productos!inner(id,nombre,descripcion,caracteristicas,marca,estado,publicado)&productos.publicado=eq.true&order=producto_id');
+  const inicio = Date.now(); let i = Math.max(0, desde), hechos = 0, sinLeer = 0; const ejemplos = [];
+  const trabajador = async () => {
+    while (i < lista.length && Date.now() - inicio < 45000) {
+      const x = lista[i++], p = x.productos;
+      let d = null;
+      for (let intento = 0; intento < 3 && !d; intento++) {
+        try { d = await AE.producto(new URL(x.origen_url)); }
+        catch (e) { if (/no está conectado|caducado/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1200 * (intento + 1))); }
+      }
+      if (!d) sinLeer++;
+      const c = mejoras(p, d);   // sin datos del proveedor también acorta el título y escribe la descripción
+      if (Object.keys(c).length) {
+        await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(c) });
+        hechos++; if (c.nombre && ejemplos.length < 5) ejemplos.push({ antes: p.nombre, ahora: c.nombre });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 3 }, trabajador));
+  return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, hechos, sinLeer, ejemplos };
+}
+
 // Precio de venta con tus ajustes (margen, IVA, redondeo): el mismo cálculo que el importador
 function precioCon(aj, coste, cat) {
   const c = Number(coste); if (!(c > 0)) return null;
@@ -131,6 +157,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, quitados: n });
     }
     if (op === 'comprobar' && req.method === 'POST') return res.status(200).json(await comprobarProductos({ desde: parseInt(cuerpo(req).desde, 10) || 0 }));
+    if (op === 'seo' && req.method === 'POST') return res.status(200).json(await mejorarSEO({ desde: parseInt(cuerpo(req).desde, 10) || 0 }));
     if (op === 'aplicar' && req.method === 'POST') return res.status(200).json(await aplicar(cuerpo(req)));
     if (op === 'top' && req.method === 'POST') return res.status(200).json(await marcarTop(Math.min(30, Math.max(4, parseInt(cuerpo(req).n, 10) || 12))));
     if (op === 'pedir' && req.method === 'POST') return res.status(200).json(await pedirEnAliExpress(String(cuerpo(req).id || ''), { manual: true }));

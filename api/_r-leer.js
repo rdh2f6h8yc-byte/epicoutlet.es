@@ -12,7 +12,17 @@ module.exports = async (req, res) => {
   if (!u) return res.status(400).json({ error: 'El enlace no es válido.' });
   const pagina = Math.max(1, parseInt(req.query.pagina, 10) || 1);
   if (AE.esAliExpress(u)) {   // AliExpress: API oficial de dropshipping (no se lee la web)
-    try { return res.status(200).json(AE.idDeUrl(u) || /^(a|s\.click)\./i.test(u.hostname) ? await AE.producto(u) : await AE.lista(u)); }
+    try {
+      const SEO = require('./_seo.js');
+      if (AE.idDeUrl(u) || /^(a|s\.click)\./i.test(u.hostname)) {   // ficha: título corto y descripción útil desde el principio
+        const d = await AE.producto(u);
+        const c = SEO.mejoras({ nombre: d.nombre, descripcion: d.descripcion, caracteristicas: {}, marca: d.marca, estado: d.estado }, d);
+        return res.status(200).json({ ...d, nombreOriginal: d.nombre, nombre: c.nombre || d.nombre, descripcion: c.descripcion || d.descripcion });
+      }
+      const l = await AE.lista(u);
+      l.productos = (l.productos || []).map(x => ({ ...x, nombreOriginal: x.nombre, nombre: SEO.tituloCorto(x.nombre) }));
+      return res.status(200).json(l);
+    }
     catch (e) { return res.status(502).json({ error: e.message || 'No he podido leer el producto de AliExpress.' }); }
   }
   try {

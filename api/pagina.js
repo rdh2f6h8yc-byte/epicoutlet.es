@@ -100,7 +100,7 @@ async function paginaProducto(clave) {
       shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'ES' },
       deliveryTime: { '@type': 'ShippingDeliveryTime',
         handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
-        transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' } } };
+        transitTime: { '@type': 'QuantitativeValue', minValue: Math.max(1, plazo(p.caracteristicas).min - 1), maxValue: plazo(p.caracteristicas).max - 1, unitCode: 'DAY' } } };
   }
   const producto = { '@context': 'https://schema.org', '@type': 'Product', name: p.nombre, url, sku: p.slug,
     image: imgs.length ? imgs.slice(0, 8) : [SITIO + '/img/og-image.png'], description: recorta(p.descripcion || p.nombre, 5000),

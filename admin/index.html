@@ -378,7 +378,7 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-line" id="seoAE">✨ Mejorar títulos y descripciones (SEO)</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
     <div id="compRes"></div>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
@@ -405,6 +405,7 @@ function pintarLista() {
   $('#filtro').onchange = e => { filtro = e.target.value; pintarLista(); };
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
   if ($('#compAE')) $('#compAE').onclick = () => comprobarAE();
+  if ($('#seoAE')) $('#seoAE').onclick = () => mejorarSEO();
   if (COMP) pintarComprobacion();
   if ($('#sinTachAE')) $('#sinTachAE').onclick = async () => {
     if (!confirm('El «precio original» de AliExpress suele estar inflado y en España el precio tachado tiene que ser el más bajo que hayas tenido en los últimos 30 días. ¿Quito el precio tachado de todos los productos de AliExpress?')) return;
@@ -438,6 +439,25 @@ function pintarLista() {
 /* ---------- Importar ---------- */
 /* ---------- AliExpress (API oficial de dropshipping) ---------- */
 let COMP = null;
+async function mejorarSEO() {
+  const box = $('#compRes'), b = $('#seoAE'); if (!box) return;
+  if (!confirm('Se acortarán los títulos largos de AliExpress y se añadirán descripción y características a los productos que no las tienen. ¿Seguir?')) return;
+  if (b) b.disabled = true;
+  let desde = 0, hechos = 0, total = 0, sinLeer = 0, ejemplos = [];
+  try {
+    do {
+      box.innerHTML = `<div class="msg info" style="margin-bottom:12px">Mejorando productos… ${desde || 0}${total ? ' de ' + total : ''}. No cierres esta pantalla.</div>`;
+      const r = await fetch('/api/admin?a=aliexpress&op=seo', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ desde }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido terminar');
+      total = d.total; hechos += d.hechos; sinLeer += d.sinLeer; if (ejemplos.length < 5) ejemplos.push(...d.ejemplos);
+      desde = d.siguiente;
+    } while (desde != null && vista === 'lista');
+    box.innerHTML = `<div class="msg ok" style="margin-bottom:12px"><strong>${hechos} de ${total} productos mejorados.</strong>${sinLeer ? ` ${sinLeer} sin datos de AliExpress (se mejoraron igual con lo que había).` : ''}${ejemplos.slice(0, 5).map(e => `<div class="small" style="margin-top:6px">«${esc(e.antes.slice(0, 80))}…» → <strong>${esc(e.ahora)}</strong></div>`).join('')}</div>`;
+    if (typeof cargar === 'function') cargar();
+  } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; }
+  if (b) b.disabled = false;
+}
 async function comprobarAE() {
   const box = $('#compRes'), b = $('#compAE'); if (!box) return;
   if (b) b.disabled = true;
