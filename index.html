@@ -25,7 +25,7 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.epicoutlet.es/#organizacion", "name": "EpicOutlet", "legalName": "EPIC OUTLET SL", "url": "https://www.epicoutlet.es/", "logo": "https://www.epicoutlet.es/img/logo.png", "image": "https://www.epicoutlet.es/img/og-image.png", "email": "contacto@epicoutlet.es", "sameAs": ["https://www.facebook.com/profile.php?id=61550361555714", "https://epicoutlet.ro"]}, {"@type": "WebSite", "@id": "https://www.epicoutlet.es/#web", "url": "https://www.epicoutlet.es/", "name": "EpicOutlet.es", "inLanguage": "es-ES", "publisher": {"@id": "https://www.epicoutlet.es/#organizacion"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://www.epicoutlet.es/buscar?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.epicoutlet.es/#organizacion", "name": "EpicOutlet", "legalName": "Alin Florei", "telephone": "+34 623 916 122", "address": {"@type": "PostalAddress", "streetAddress": "C/ Valls d’Andorra, 58", "postalCode": "25005", "addressLocality": "Lleida", "addressCountry": "ES"}, "url": "https://www.epicoutlet.es/", "logo": "https://www.epicoutlet.es/img/logo.png", "image": "https://www.epicoutlet.es/img/og-image.png", "email": "contacto@epicoutlet.es", "sameAs": ["https://www.facebook.com/profile.php?id=61550361555714", "https://epicoutlet.ro"]}, {"@type": "WebSite", "@id": "https://www.epicoutlet.es/#web", "url": "https://www.epicoutlet.es/", "name": "EpicOutlet.es", "inLanguage": "es-ES", "publisher": {"@id": "https://www.epicoutlet.es/#organizacion"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://www.epicoutlet.es/buscar?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://ajvbndzdkikacliqzjot.supabase.co" crossorigin>
@@ -516,6 +516,7 @@ html.navidad .felices{display:block}
       <div>
         <div class="logo" style="color:#fff;font-size:26px">Epic<b>Outlet</b><small style="color:#A9A9B1">.es</small></div>
         <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Tecnología, gadgets y regalos a precios bajos, con algo nuevo cada semana. Envío a toda España y 14 días para devolver.</p>
+        <p style="font-size:14px;line-height:1.7;margin:10px 0 0">📞 <a href="tel:+34623916122" style="display:inline;padding:0">623 916 122</a><br>✉️ <a href="mailto:contacto@epicoutlet.es" style="display:inline;padding:0">contacto@epicoutlet.es</a><br>Alin Florei · NIF Y0401739N · C/ Valls d’Andorra, 58, 25005 Lleida</p>
       </div>
       <div><h2 class="fh">Tienda</h2><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/todo">Todos los productos</a><a href="/info/historia">Nuestra historia</a></div>
       <div><h2 class="fh">Ayuda</h2><a href="/info/faq">Preguntas frecuentes</a><a href="/info/envios">Envíos</a><a href="/info/devoluciones">Devoluciones</a><a href="/info/pagos">Métodos de pago</a><a href="/info/contacto">Contacto</a></div>
@@ -1083,13 +1084,15 @@ function pageCart() {
    =========================================================== */
 const EMPRESA = {
   nombre: 'EpicOutlet',
-  titular: 'EPIC OUTLET SL',
+  titular: 'Alin Florei',
+  telefono: '623 916 122',
   nif: 'Y0401739N',
-  direccion: 'C/ Valls d’Andorra, 58, 25005 Lérida, España',
+  direccion: 'C/ Valls d’Andorra, 58, 25005 Lleida, España',
   email: 'contacto@epicoutlet.es',
   horario: 'Lunes a viernes, de 9:00 a 17:00',
   facebook: 'https://www.facebook.com/profile.php?id=61550361555714'
 };
+const tel = `<a href="tel:+34${EMPRESA.telefono.replace(/\s/g, '')}" class="link" style="font-size:inherit">${EMPRESA.telefono}</a>`;
 const mail = `<a href="mailto:${EMPRESA.email}" class="link" style="font-size:inherit">${EMPRESA.email}</a>`;
 const contactLink = `<a href="/info/contacto" class="link" style="font-size:inherit">formulario de contacto</a>`;
 
@@ -1130,8 +1133,10 @@ const PAGES = {
     <p class="lead">¿Tienes una pregunta sobre un producto, un pedido o un envío? Estamos aquí para ayudarte.</p>
     <p>Escríbenos sobre pedidos, productos, envíos, devoluciones o cualquier otra cosa. <strong>Te respondemos lo antes posible.</strong></p>
     <div class="infocards">
+      <div><span class="k">Teléfono</span>${tel}</div>
       <div><span class="k">Correo</span>${mail}</div>
       <div><span class="k">Horario</span>${EMPRESA.horario}</div>
+      <div><span class="k">Dirección</span>${EMPRESA.direccion}</div>
     </div>
     <form id="contactForm" class="cform">
       <div class="f2">
@@ -1202,6 +1207,7 @@ const PAGES = {
       <div><span class="k">Titular</span>${EMPRESA.titular}</div>
       <div><span class="k">NIF</span>${EMPRESA.nif}</div>
       <div><span class="k">Domicilio</span>${EMPRESA.direccion}</div>
+      <div><span class="k">Teléfono</span>${tel}</div>
       <div><span class="k">Correo</span>${mail}</div>
       <div><span class="k">Sitio web</span>epicoutlet.es</div>
     </div>
@@ -1227,7 +1233,7 @@ const PAGES = {
 
   privacidad: { title: 'Política de privacidad', html: `
     <p class="lead">Respetamos tu privacidad y protegemos los datos que nos facilitas al usar nuestra tienda, de acuerdo con el Reglamento General de Protección de Datos (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).</p>
-    <h2>1. Responsable del tratamiento</h2><p>${EMPRESA.titular} (${EMPRESA.nombre}) · ${EMPRESA.direccion} · ${mail}</p>
+    <h2>1. Responsable del tratamiento</h2><p>${EMPRESA.titular} (${EMPRESA.nombre}) · NIF ${EMPRESA.nif} · ${EMPRESA.direccion} · ${tel} · ${mail}</p>
     <h2>2. Qué datos tratamos</h2><p>Según cómo uses el sitio, podemos tratar:</p>
     <ul><li>nombre y apellidos;</li><li>dirección de entrega;</li><li>correo electrónico;</li><li>teléfono, si nos lo facilitas;</li><li>información de tus pedidos;</li><li>lo que nos envíes por el formulario de contacto;</li><li>datos técnicos necesarios para que el sitio funcione.</li></ul>
     <p>No pedimos más datos de los necesarios para cada finalidad.</p>
