@@ -19,8 +19,8 @@ const esRegalo = p => ['tecnologia', 'navidad'].includes(claveCol(p.categoria ||
 const INFO = {
   historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: tecnología, gadgets y regalos a buen precio, con envío a toda España.'],
   contacto: ['Contacto', 'Escríbenos sobre pedidos, productos, envíos o devoluciones. Te respondemos de lunes a viernes de 9:00 a 17:00.'],
-  faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, envíos en 3–7 días, devoluciones en 14 días y formas de pago.'],
-  envios: ['Política de envíos', 'Enviamos a toda España con entrega en 3 a 7 días laborables. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
+  faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, plazos de envío, devoluciones en 14 días y formas de pago.'],
+  envios: ['Política de envíos', 'Enviamos a toda España con seguimiento: 3–7 días laborables desde almacenes de la UE y 8–15 desde almacenes internacionales. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
   devoluciones: ['Política de devoluciones', 'Tienes 14 días para devolver tu compra. Te explicamos cómo hacerlo, quién paga el envío y cómo es el reembolso.'],
   pagos: ['Métodos de pago', 'Paga con tarjeta Visa, Mastercard, American Express o Maestro, Apple Pay, Google Pay o Klarna a plazos, con pago seguro 3D Secure.'],
   'aviso-legal': ['Aviso legal', 'Datos del titular de EpicOutlet.es y condiciones de uso del sitio web.'],
@@ -50,6 +50,7 @@ async function sbTodas(ruta) {
   for (let off = 0; off < 100000; off += 1000) { const parte = await sb(`${ruta}&limit=1000&offset=${off}`); out.push(...(parte || [])); if (!parte || parte.length < 1000) break; }
   return out;
 }
+const { plazo } = require('./_plazo.js');
 const CAMPOS = 'slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,descripcion,caracteristicas,imagenes,top,creado,actualizado';
 
 function montar({ titulo, descripcion, url, imagen, robots = 'index, follow, max-image-preview:large', ogType = 'website', jsonld = [], cuerpo = '', estado = 200 }) {
@@ -81,7 +82,7 @@ async function paginaProducto(clave) {
   const imgs = (p.imagenes || []).filter(u => /^https:\/\//.test(u));
   const precio = Number(p.precio), descuento = pct(p);
   const titulo = `${recorta(p.nombre, 62)} | EpicOutlet.es`;
-  const descripcion = recorta(`${p.nombre} por ${eur(precio)}${descuento ? ` (−${descuento} %)` : ''}. ${ESTADO_TXT[p.estado] || p.estado}. Envío en 3–7 días y 14 días de devolución.`, 160);
+  const descripcion = recorta(`${p.nombre} por ${eur(precio)}${descuento ? ` (−${descuento} %)` : ''}. ${ESTADO_TXT[p.estado] || p.estado}. Entrega en ${plazo(p.caracteristicas).min}–${plazo(p.caracteristicas).max} días laborables y 14 días de devolución.`, 160);
   let envio = null;
   try { const a = await sb('ajustes?clave=eq.envio&select=valor'); const v = a[0] && a[0].valor; if (v && v.precio != null) envio = { precio: Number(v.precio), gratisDesde: v.gratisDesde != null && v.gratisDesde !== '' ? Number(v.gratisDesde) : null }; } catch (e) {}
   const oferta = {
@@ -116,7 +117,7 @@ async function paginaProducto(clave) {
     <p>Estado: ${esc(ESTADO_TXT[p.estado] || p.estado)}${p.marca ? ` · Marca: ${esc(p.marca)}` : ''}</p>
     ${(p.descripcion || '').split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}
     ${specs.length ? `<dl>${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-    <p>Envío a toda España en 3–7 días laborables. 14 días para devolverlo.</p>
+    <p>Envío a toda España en ${plazo(p.caracteristicas).min}–${plazo(p.caracteristicas).max} días laborables. 14 días para devolverlo.</p>
   </article>
 </div>`;
   return montar({ titulo, descripcion, url, imagen: imgs[0], ogType: 'product', cuerpo,
@@ -141,7 +142,7 @@ async function paginaColeccion(clave) {
   const url = `${SITIO}/coleccion/${encodeURIComponent(clave)}`;
   const max = Math.max(0, ...lista.map(pct));
   const titulo = clave === 'todo' ? 'Todos los productos | EpicOutlet.es' : `${nombre} a buen precio | EpicOutlet.es`;
-  const descripcion = recorta(`${nombre}: ${lista.length} producto${lista.length === 1 ? '' : 's'} nuevo${lista.length === 1 ? '' : 's'} a buen precio. Envío a toda España en 3–7 días, pago seguro y 14 días de devolución.`, 158);
+  const descripcion = recorta(`${nombre}: ${lista.length} producto${lista.length === 1 ? '' : 's'} nuevo${lista.length === 1 ? '' : 's'} a buen precio. Envío a toda España con seguimiento, pago seguro y 14 días de devolución.`, 158);
   const cuerpo = `<div class="wrap" style="padding:24px 16px 48px">
   <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <span>${esc(nombre)}</span></nav>
   <h1>${esc(nombre)}</h1>

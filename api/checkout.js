@@ -52,14 +52,14 @@ module.exports = async (req, res) => {
     const cliente = prueba ? null : await usuario(req);   // cliente con cuenta (opcional)
 
     const lista = items.map(i => `"${i.slug}"`).join(',');
-    const prods = await db(`productos?select=id,slug,nombre,precio,stock,imagenes,publicado&slug=in.(${encodeURIComponent(lista)})`);
+    const prods = await db(`productos?select=id,slug,nombre,precio,stock,imagenes,publicado,caracteristicas&slug=in.(${encodeURIComponent(lista)})`);
 
     const lineas = [], problemas = [];
     for (const it of items) {
       const p = prods.find(x => x.slug === it.slug);
       if (!p || !p.publicado || p.stock <= 0) { problemas.push({ id: it.slug, stock: 0 }); continue; }
       if (it.qty > p.stock) { problemas.push({ id: it.slug, stock: p.stock }); continue; }
-      lineas.push({ producto_id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), cantidad: it.qty, imagen: (p.imagenes || [])[0] || null });
+      lineas.push({ producto_id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), cantidad: it.qty, imagen: (p.imagenes || [])[0] || null, caracteristicas: p.caracteristicas });
     }
     if (problemas.length) return res.status(409).json({ error: 'Algún producto se ha agotado o no queda esa cantidad. Hemos actualizado tu carrito.', problemas });
 
@@ -93,6 +93,7 @@ module.exports = async (req, res) => {
     if (descuento > 0) cuponStripe = await stripe('coupons', { amount_off: Math.round(descuento * 100), currency: 'eur', duration: 'once', max_redemptions: 1, name: `Cupón ${cup.codigo}`.slice(0, 40) });
 
     const origen = (req.headers.origin && /^https?:\/\//.test(req.headers.origin)) ? req.headers.origin : `https://${req.headers.host}`;
+    const pz = require('./_plazo.js').plazoVarios(lineas.map(l => l.caracteristicas));
     const datos = {
       mode: 'payment',
       locale: 'es',
@@ -111,9 +112,9 @@ module.exports = async (req, res) => {
       phone_number_collection: { enabled: true },
       shipping_options: [{ shipping_rate_data: {
         type: 'fixed_amount',
-        display_name: prueba ? 'Envío gratis (pedido de prueba)' : envio ? 'Envío a domicilio (3–7 días laborables)' : 'Envío gratis (3–7 días laborables)',
+        display_name: prueba ? 'Envío gratis (pedido de prueba)' : envio ? `Envío a domicilio (${pz.min}–${pz.max} días laborables)` : `Envío gratis (${pz.min}–${pz.max} días laborables)`,
         fixed_amount: { amount: Math.round(envio * 100), currency: 'eur' },
-        delivery_estimate: { minimum: { unit: 'business_day', value: 3 }, maximum: { unit: 'business_day', value: 7 } }
+        delivery_estimate: { minimum: { unit: 'business_day', value: pz.min }, maximum: { unit: 'business_day', value: pz.max } }
       } }],
       metadata: { pedido_id: pedido.id, numero: pedido.numero, prueba: prueba ? 'si' : 'no' },
       payment_intent_data: prueba ? undefined : { metadata: { pedido_id: pedido.id, numero: pedido.numero }, description: `Pedido #${pedido.numero} · EpicOutlet.es` },

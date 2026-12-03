@@ -2,6 +2,7 @@
 // En Merchant Center: Productos → Fuentes de datos → Añadir → «Obtención programada» con esta URL.
 const { vigilar } = require('./_vigia.js');   // pone en marcha la revisión de stock cada 3 h
 const CFG = require('../config.js');
+const { plazo } = require('./_plazo.js');
 const SITIO = (CFG.sitioUrl || '').replace(/\/$/, '');
 const xml = t => String(t == null ? '' : t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 const precio = n => Number(n).toFixed(2) + ' EUR';
@@ -59,7 +60,7 @@ ${imgs.slice(1, 11).map(u => `<g:additional_image_link>${xml(u)}</g:additional_i
 ${p.marca ? `<g:brand>${xml(p.marca)}</g:brand>` : ''}
 ${gtin ? `<g:gtin>${gtin}</g:gtin>` : '<g:identifier_exists>no</g:identifier_exists>'}
 <g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Otros')}</g:product_type>
-${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>Estándar 3-7 días</g:service><g:price>${precio(coste)}</g:price><g:min_transit_time>3</g:min_transit_time><g:max_transit_time>7</g:max_transit_time></g:shipping>` : ''}
+${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>${plazo(p.caracteristicas).local ? 'Estándar' : 'Internacional con seguimiento'}</g:service><g:price>${precio(coste)}</g:price><g:min_transit_time>${plazo(p.caracteristicas).min}</g:min_transit_time><g:max_transit_time>${plazo(p.caracteristicas).max}</g:max_transit_time></g:shipping>` : ''}
 </item>`.replace(/\n\n+/g, '\n');
   });
 
