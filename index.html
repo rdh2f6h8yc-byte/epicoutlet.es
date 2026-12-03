@@ -25,7 +25,7 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.epicoutlet.es/#organizacion", "name": "EpicOutlet", "legalName": "Alin Florei", "telephone": "+34 623 916 122", "address": {"@type": "PostalAddress", "streetAddress": "C/ Valls d’Andorra, 58", "postalCode": "25005", "addressLocality": "Lleida", "addressCountry": "ES"}, "url": "https://www.epicoutlet.es/", "logo": "https://www.epicoutlet.es/img/logo.png", "image": "https://www.epicoutlet.es/img/og-image.png", "email": "contacto@epicoutlet.es", "sameAs": ["https://www.facebook.com/profile.php?id=61550361555714", "https://epicoutlet.ro"]}, {"@type": "WebSite", "@id": "https://www.epicoutlet.es/#web", "url": "https://www.epicoutlet.es/", "name": "EpicOutlet.es", "inLanguage": "es-ES", "publisher": {"@id": "https://www.epicoutlet.es/#organizacion"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://www.epicoutlet.es/buscar?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.epicoutlet.es/#organizacion", "name": "EpicOutlet", "telephone": "+34 623 916 122", "url": "https://www.epicoutlet.es/", "logo": "https://www.epicoutlet.es/img/logo.png", "image": "https://www.epicoutlet.es/img/og-image.png", "email": "contacto@epicoutlet.es", "sameAs": ["https://www.facebook.com/profile.php?id=61550361555714", "https://epicoutlet.ro"]}, {"@type": "WebSite", "@id": "https://www.epicoutlet.es/#web", "url": "https://www.epicoutlet.es/", "name": "EpicOutlet.es", "inLanguage": "es-ES", "publisher": {"@id": "https://www.epicoutlet.es/#organizacion"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://www.epicoutlet.es/buscar?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://ajvbndzdkikacliqzjot.supabase.co" crossorigin>
@@ -516,7 +516,7 @@ html.navidad .felices{display:block}
       <div>
         <div class="logo" style="color:#fff;font-size:26px">Epic<b>Outlet</b><small style="color:#A9A9B1">.es</small></div>
         <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Tecnología, gadgets y regalos a precios bajos, con algo nuevo cada semana. Envío a toda España y 14 días para devolver.</p>
-        <p style="font-size:14px;line-height:1.7;margin:10px 0 0">📞 <a href="tel:+34623916122" style="display:inline;padding:0">623 916 122</a><br>✉️ <a href="mailto:contacto@epicoutlet.es" style="display:inline;padding:0">contacto@epicoutlet.es</a><br>Alin Florei · NIF Y0401739N · C/ Valls d’Andorra, 58, 25005 Lleida</p>
+        <p style="font-size:14px;line-height:1.7;margin:10px 0 0">📞 <a href="tel:+34623916122" style="display:inline;padding:0">623 916 122</a><br>✉️ <a href="mailto:contacto@epicoutlet.es" style="display:inline;padding:0">contacto@epicoutlet.es</a></p>
       </div>
       <div><h2 class="fh">Tienda</h2><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/todo">Todos los productos</a><a href="/info/historia">Nuestra historia</a></div>
       <div><h2 class="fh">Ayuda</h2><a href="/info/faq">Preguntas frecuentes</a><a href="/info/envios">Envíos</a><a href="/info/devoluciones">Devoluciones</a><a href="/info/pagos">Métodos de pago</a><a href="/info/contacto">Contacto</a></div>
@@ -1136,7 +1136,6 @@ const PAGES = {
       <div><span class="k">Teléfono</span>${tel}</div>
       <div><span class="k">Correo</span>${mail}</div>
       <div><span class="k">Horario</span>${EMPRESA.horario}</div>
-      <div><span class="k">Dirección</span>${EMPRESA.direccion}</div>
     </div>
     <form id="contactForm" class="cform">
       <div class="f2">
