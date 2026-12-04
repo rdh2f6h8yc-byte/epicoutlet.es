@@ -378,7 +378,7 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-dark" id="centrarAE">🎯 Centrar catálogo</button><button class="btn b-line" id="seoAE">✨ Mejorar títulos y descripciones (SEO)</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-dark" id="centrarAE">🎯 Centrar catálogo</button><button class="btn b-line" id="seoAE">✨ Mejorar fichas (títulos, descripciones y variantes)</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
     <div id="compRes"></div>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
@@ -463,19 +463,19 @@ async function centrarCatalogo(aplicar = false) {
 }
 async function mejorarSEO() {
   const box = $('#compRes'), b = $('#seoAE'); if (!box) return;
-  if (!confirm('Se acortarán los títulos largos de AliExpress y se añadirán descripción y características a los productos que no las tienen. ¿Seguir?')) return;
+  if (!confirm('Se acortarán los títulos largos de AliExpress, se añadirán descripción y características a los productos que no las tienen y se cargarán sus variantes (color, talla, modelo…) con su precio. ¿Seguir?')) return;
   if (b) b.disabled = true;
-  let desde = 0, hechos = 0, total = 0, sinLeer = 0, ejemplos = [];
+  let desde = 0, hechos = 0, total = 0, sinLeer = 0, conVar = 0, ejemplos = [];
   try {
     do {
       box.innerHTML = `<div class="msg info" style="margin-bottom:12px">Mejorando productos… ${desde || 0}${total ? ' de ' + total : ''}. No cierres esta pantalla.</div>`;
       const r = await fetch('/api/admin?a=aliexpress&op=seo', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ desde }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido terminar');
-      total = d.total; hechos += d.hechos; sinLeer += d.sinLeer; if (ejemplos.length < 5) ejemplos.push(...d.ejemplos);
+      total = d.total; hechos += d.hechos; sinLeer += d.sinLeer; conVar += d.conVariantes || 0; if (ejemplos.length < 5) ejemplos.push(...d.ejemplos);
       desde = d.siguiente;
     } while (desde != null && vista === 'lista');
-    box.innerHTML = `<div class="msg ok" style="margin-bottom:12px"><strong>${hechos} de ${total} productos mejorados.</strong>${sinLeer ? ` ${sinLeer} sin datos de AliExpress (se mejoraron igual con lo que había).` : ''}${ejemplos.slice(0, 5).map(e => `<div class="small" style="margin-top:6px">«${esc(e.antes.slice(0, 80))}…» → <strong>${esc(e.ahora)}</strong></div>`).join('')}</div>`;
+    box.innerHTML = `<div class="msg ok" style="margin-bottom:12px"><strong>${hechos} de ${total} productos mejorados.</strong> ${conVar} tienen variantes para elegir.${sinLeer ? ` ${sinLeer} sin datos de AliExpress (se mejoraron igual con lo que había).` : ''}${ejemplos.slice(0, 5).map(e => `<div class="small" style="margin-top:6px">«${esc(e.antes.slice(0, 80))}…» → <strong>${esc(e.ahora)}</strong></div>`).join('')}</div>`;
     if (typeof cargar === 'function') cargar();
   } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; }
   if (b) b.disabled = false;
@@ -1078,7 +1078,7 @@ function desdeFila(p) {
   const v = PRIV[p.id] || {};
   return { ...vacio(), id: p.id, slug: p.slug, nombre: p.nombre, categoria: p.categoria, estado: p.estado, marca: p.marca || '', precio: p.precio, precio_anterior: p.precio_anterior ?? '',
     stock: p.stock, top: p.top, publicado: p.publicado, descripcion: p.descripcion || '',
-    specs: Object.entries(p.caracteristicas || {}).map(([k, x]) => `${k}: ${x}`).join('\n'),
+    specs: Object.entries(p.caracteristicas || {}).filter(([k]) => !k.startsWith('_')).map(([k, x]) => `${k}: ${x}`).join('\n'), ocultas: Object.fromEntries(Object.entries(p.caracteristicas || {}).filter(([k]) => k.startsWith('_'))),
     imagenes: (p.imagenes || []).map(src => ({ src, guardada: true })), coste: v.coste ?? '', proveedor: v.proveedor || '', origen_url: v.origen_url || '', notas: v.notas || '' };
 }
 function adivinarCategoria(t) {
@@ -1096,7 +1096,7 @@ function adivinarCategoria(t) {
 function desdeImportado(d) {
   let host = ''; try { host = new URL(d.url).hostname.replace(/^www\./, ''); } catch (e) {}
   return { ...vacio(), nombre: d.nombre || '', marca: d.marca || '', descripcion: d.descripcion || '', categoria: adivinarCategoria((d.nombre || '') + ' ' + (d.descripcion || '').slice(0, 300)),
-    specs: Object.entries(d.caracteristicas || {}).map(([k, x]) => `${k}: ${x}`).join('\n'), estado: ESTADOS.includes(d.estado) ? d.estado : 'Nuevo',
+    specs: Object.entries(d.caracteristicas || {}).filter(([k]) => !k.startsWith('_')).map(([k, x]) => `${k}: ${x}`).join('\n'), ocultas: Object.fromEntries(Object.entries(d.caracteristicas || {}).filter(([k]) => k.startsWith('_'))), estado: ESTADOS.includes(d.estado) ? d.estado : 'Nuevo',
     imagenes: (d.imagenes || []).map(src => ({ src, remota: true })), coste: d.precio != null ? fmtPrecio(d.precio) : '', moneda: d.moneda || '', proveedor: host, origen_url: d.url || '',
     notas: [d.sku ? `Ref. proveedor: ${d.sku}` : '', d.fueraUE ? `Viene de fuera de la UE: el coste incluye ${String(d.tasas).replace('.', ',')} € de aranceles y gestión de AliExpress.` : ''].filter(Boolean).join('\n'), pvpProv: d.pvp || null, importado: true };
 }
@@ -1486,7 +1486,7 @@ async function guardar() {
       } catch (err) { fallos++; }
     }
     btn.textContent = 'Guardando…';
-    const caracteristicas = {};
+    const caracteristicas = { ...(e.ocultas || {}) };
     e.specs.split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) { const k = l.slice(0, i).trim(), v = l.slice(i + 1).trim(); if (k && v) caracteristicas[k] = v; } });
     const fila = { slug, nombre: e.nombre.trim(), categoria: e.categoria, estado: e.estado, marca: e.marca.trim() || null, precio, precio_anterior: ant, stock,
       descripcion: e.descripcion.trim(), caracteristicas, imagenes: fotos, top: e.top, publicado: e.publicado && fotos.length > 0 };

@@ -20,7 +20,7 @@ async function pedirEnAliExpress(pedidoId, { manual = false } = {}) {
   const priv = await db(`productos_privado?producto_id=in.(${ids.join(',')})&select=producto_id,origen_url,notas`);
   const lineas = (p.productos || []).map(l => {
     const x = priv.find(v => v.producto_id === l.producto_id);
-    return x && esAE(x.origen_url) ? { url: x.origen_url, sku_id: skuDeNotas(x.notas), cantidad: l.cantidad || 1, nombre: l.nombre } : null;
+    return x && esAE(x.origen_url) ? { url: x.origen_url, sku_id: (l.variante && l.variante.id) || skuDeNotas(x.notas), cantidad: l.cantidad || 1, nombre: l.nombre } : null;
   }).filter(Boolean);
   if (!lineas.length) return { omitido: 'no hay productos de AliExpress en este pedido' };
   const faltan = (p.productos || []).length - lineas.length;   // productos de otros proveedores: se piden a mano

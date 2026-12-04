@@ -36,7 +36,7 @@ async function leerProveedor(url) {
   // AliExpress: API oficial de dropshipping (si no está conectado o falla, no se toca nada)
   const AE = require('./_aliexpress.js');
   if (AE.esAliExpress(u)) {
-    try { const d = await AE.producto(u); return { disponible: !!d.disponible, precio: d.precio, stock: d.aliexpress ? d.aliexpress.stock : null, aliexpress: true }; }
+    try { const d = await AE.producto(u); return { disponible: !!d.disponible, precio: d.precio, stock: d.aliexpress ? d.aliexpress.stock : null, aliexpress: true, skus: d.aliexpress ? d.aliexpress.skus : [] }; }
     catch (e) { return null; }
   }
   const handle = (u.pathname.match(/\/products\/([^/?#]+)/) || [])[1];

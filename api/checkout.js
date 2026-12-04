@@ -40,7 +40,7 @@ module.exports = async (req, res) => {
     let body = req.body;
     if (typeof body === 'string') body = JSON.parse(body || '{}');
     const items = (Array.isArray(body && body.items) ? body.items : [])
-      .map(i => ({ slug: String(i.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 120), qty: Math.max(1, Math.min(20, parseInt(i.qty, 10) || 1)) }))
+      .map(i => ({ slug: String(i.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 120), qty: Math.max(1, Math.min(20, parseInt(i.qty, 10) || 1)), v: i.v ? String(i.v).replace(/[^0-9a-z_-]/gi, '').slice(0, 40) : null }))
       .filter(i => i.slug).slice(0, 50);
     if (!items.length) return res.status(400).json({ error: 'El carrito está vacío.' });
     const cupon = String((body && body.cupon) || '').trim().toUpperCase();
@@ -57,9 +57,20 @@ module.exports = async (req, res) => {
     const lineas = [], problemas = [];
     for (const it of items) {
       const p = prods.find(x => x.slug === it.slug);
-      if (!p || !p.publicado || p.stock <= 0) { problemas.push({ id: it.slug, stock: 0 }); continue; }
-      if (it.qty > p.stock) { problemas.push({ id: it.slug, stock: p.stock }); continue; }
-      lineas.push({ producto_id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), cantidad: it.qty, imagen: (p.imagenes || [])[0] || null, caracteristicas: p.caracteristicas });
+      if (!p || !p.publicado || p.stock <= 0) { problemas.push({ id: it.slug, v: it.v, stock: 0 }); continue; }
+      // variantes (color, talla…): el precio y el stock de la variante se leen de la base de datos
+      const vars = Array.isArray((p.caracteristicas || {})._variantes) ? p.caracteristicas._variantes : [];
+      let v = null;
+      if (vars.length) {
+        v = vars.find(x => String(x.id) === String(it.v || ''));
+        if (!v) { problemas.push({ id: it.slug, v: it.v, stock: 0 }); continue; }
+      }
+      const disp = v ? Math.min(p.stock, Math.max(0, parseInt(v.s, 10) || 0)) : p.stock;
+      if (disp <= 0) { problemas.push({ id: it.slug, v: it.v, stock: 0 }); continue; }
+      if (it.qty > disp) { problemas.push({ id: it.slug, v: it.v, stock: disp }); continue; }
+      const precio = Math.round((Number(p.precio) + (v ? Number(v.d) || 0 : 0)) * 100) / 100;
+      lineas.push({ producto_id: p.id, slug: p.slug, nombre: v ? `${p.nombre} — ${v.n}` : p.nombre, precio, cantidad: it.qty,
+        imagen: (v && v.img) || (p.imagenes || [])[0] || null, caracteristicas: p.caracteristicas, variante: v ? { id: String(v.id), nombre: v.n } : undefined });
     }
     if (problemas.length) return res.status(409).json({ error: 'Algún producto se ha agotado o no queda esa cantidad. Hemos actualizado tu carrito.', problemas });
 
@@ -68,7 +79,7 @@ module.exports = async (req, res) => {
     if (!prueba) {
       const agotados = await agotadosEnProveedor(lineas);
       if (agotados.length) {
-        return res.status(409).json({ error: 'Lo sentimos, algún producto se acaba de agotar. Lo hemos quitado de tu carrito.', problemas: agotados.map(p => ({ id: p.slug, stock: 0 })) });
+        return res.status(409).json({ error: 'Lo sentimos, algún producto se acaba de agotar. Lo hemos quitado de tu carrito.', problemas: agotados.map(p => ({ id: p.slug, v: p.variante ? p.variante.id : undefined, stock: 0 })) });
       }
     }
 
@@ -83,7 +94,7 @@ module.exports = async (req, res) => {
     const env = await leerEnvio();
     const envio = prueba || (cup && cup.envioGratis) ? 0 : env.gratisDesde != null && subtotal >= env.gratisDesde ? 0 : redondo(env.precio);
     const [pedido] = await db('pedidos', { method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ estado: 'pendiente', productos: lineas, subtotal, envio, total: redondo(subtotal - descuento + envio), notas: prueba ? 'PRUEBA · cupón de administrador (gratis, no resta stock)' : null }) });
+      body: JSON.stringify({ estado: 'pendiente', productos: lineas.map(({ caracteristicas, ...l }) => l), subtotal, envio, total: redondo(subtotal - descuento + envio), notas: prueba ? 'PRUEBA · cupón de administrador (gratis, no resta stock)' : null }) });
     // Campos de la versión 2 (si aún no se ha ejecutado el SQL nuevo, se ignoran sin romper el pago)
     const extra = {};
     if (cliente) { extra.user_id = cliente.id; extra.cliente_email = cliente.email; }

@@ -106,7 +106,8 @@ async function paginaProducto(clave) {
     image: imgs.length ? imgs.slice(0, 8) : [SITIO + '/img/og-image.png'], description: recorta(p.descripcion || p.nombre, 5000),
     category: colNombre, offers: oferta };
   if (p.marca) producto.brand = { '@type': 'Brand', name: p.marca };
-  const specs = Object.entries(p.caracteristicas || {});
+  const specs = Object.entries(p.caracteristicas || {}).filter(([k, v]) => !k.startsWith('_') && typeof v !== 'object');
+  const vars = Array.isArray((p.caracteristicas || {})._variantes) ? p.caracteristicas._variantes : [];
   if (specs.length) producto.additionalProperty = specs.slice(0, 30).map(([k, v]) => ({ '@type': 'PropertyValue', name: k, value: String(v) }));
   const cuerpo = `<div class="wrap" style="padding:24px 16px 48px">
   <nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <a href="/coleccion/${esc(col)}">${esc(colNombre)}</a> / <span>${esc(p.nombre)}</span></nav>
@@ -116,6 +117,7 @@ async function paginaProducto(clave) {
     <p><strong>${eur(precio)}</strong>${descuento ? ` <s>${eur(p.precio_anterior)}</s> (−${descuento} %)` : ''} · IVA incluido</p>
     <p>Estado: ${esc(ESTADO_TXT[p.estado] || p.estado)}${p.marca ? ` · Marca: ${esc(p.marca)}` : ''}</p>
     ${(p.descripcion || '').split('\n').filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('')}
+    ${vars.length ? `<p>Disponible en: ${vars.map(v => esc(v.n)).join(', ')}.</p>` : ''}
     ${specs.length ? `<dl>${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
     <p>Envío a toda España en ${plazo(p.caracteristicas).min}–${plazo(p.caracteristicas).max} días laborables. 14 días para devolverlo.</p>
   </article>

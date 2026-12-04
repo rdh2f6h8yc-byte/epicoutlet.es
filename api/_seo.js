@@ -52,7 +52,7 @@ function limpiarDescripcion(desc) {
 
 // Descripción escrita a partir del título completo y de las características del producto
 function descripcionDe({ nombre, titulo, caracteristicas, marca, estado }) {
-  const spec = Object.entries(caracteristicas || {}).filter(([k, v]) => k && v && !OMITIR.test(k) && String(v).length < 80).slice(0, 8);
+  const spec = Object.entries(caracteristicas || {}).filter(([k, v]) => k && v && !String(k).startsWith('_') && typeof v !== 'object' && !OMITIR.test(k) && String(v).length < 80).slice(0, 8);
   const extra = String(nombre || '').split(/\s*,\s*/).slice(1).filter(x => x.length > 3 && x.length < 70).slice(0, 5);
   const L = [];
   L.push(`${titulo || tituloCorto(nombre, marca)}${marca ? ` de ${marca}` : ''}.${estado && estado !== 'Nuevo' ? '' : ' Producto nuevo, con su embalaje.'}`);

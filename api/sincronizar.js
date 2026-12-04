@@ -153,7 +153,7 @@ module.exports = async (req, res) => {
   }
 
   // Solo se revisan los productos publicados: los retirados por estar agotados no se vuelven a comprobar
-  const listaTodos = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos!inner(id,nombre,precio,stock,publicado)&productos.publicado=eq.true&order=producto_id');
+  const listaTodos = await todas('productos_privado?origen_url=not.is.null&select=producto_id,coste,origen_url,productos!inner(id,nombre,precio,stock,publicado,caracteristicas)&productos.publicado=eq.true&order=producto_id');
   // AliExpress limita las consultas diarias de la API: sus productos se revisan una vez al día (las demás vueltas, no).
   // Al pagar se sigue comprobando cada producto en directo.
   if (S.ronda.conAE == null) S.ronda.conAE = !S.aeRevisado || Date.now() - new Date(S.aeRevisado).getTime() > 20 * 3600e3 || S.manual;
@@ -194,6 +194,19 @@ module.exports = async (req, res) => {
       R.vuelven.push({ id: p.id, nombre });
     }
     if (oculto) delete S.ocultados[p.id];
+    // stock de cada variante (color, talla…) al día
+    const vars = p.caracteristicas && Array.isArray(p.caracteristicas._variantes) ? p.caracteristicas._variantes : null;
+    if (vars && info.skus && info.skus.length) {
+      let cambia = false;
+      const nuevas = vars.map(v => {
+        const misma = info.skus.filter(k => String(k.id) === String(v.id) || (k.o && v.o && JSON.stringify(Object.entries(k.o).sort()) === JSON.stringify(Object.entries(v.o).sort())));
+        if (!misma.length) return v;
+        const st = Math.max(0, Math.min(99, Math.max(...misma.map(k => k.stock || 0))));
+        if (st !== v.s) { cambia = true; return { ...v, s: st }; }
+        return v;
+      });
+      if (cambia) await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ caracteristicas: { ...p.caracteristicas, _variantes: nuevas } }) });
+    }
   }
 
   let tandas = 0;

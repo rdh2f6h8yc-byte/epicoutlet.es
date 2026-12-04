@@ -41,8 +41,10 @@ async function comprobarProductos({ desde = 0 } = {}) {
 async function mejorarSEO({ desde = 0 } = {}) {
   const { todas } = require('./_srv.js');
   const { mejoras } = require('./_seo.js');
-  const lista = await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id,origen_url,productos!inner(id,nombre,descripcion,caracteristicas,marca,estado,publicado)&productos.publicado=eq.true&order=producto_id');
-  const inicio = Date.now(); let i = Math.max(0, desde), hechos = 0, sinLeer = 0; const ejemplos = [];
+  const lista = await todas('productos_privado?origen_url=ilike.*aliexpress*&select=producto_id,origen_url,productos!inner(id,nombre,descripcion,caracteristicas,marca,estado,categoria,publicado)&productos.publicado=eq.true&order=producto_id');
+  const V = require('./_variantes.js');
+  const [ajf] = await db('ajustes?clave=eq.precios&select=valor'); const aj = (ajf && ajf.valor) || {};
+  const inicio = Date.now(); let i = Math.max(0, desde), hechos = 0, sinLeer = 0, conVariantes = 0; const ejemplos = [];
   const trabajador = async () => {
     while (i < lista.length && Date.now() - inicio < 45000) {
       const x = lista[i++], p = x.productos;
@@ -53,6 +55,15 @@ async function mejorarSEO({ desde = 0 } = {}) {
       }
       if (!d) sinLeer++;
       const c = mejoras(p, d);   // sin datos del proveedor también acorta el título y escribe la descripción
+      if (d) {   // variantes (color, talla…) con su precio y stock
+        const vars = V.construir(d, aj, p.categoria);
+        const actual = (c.caracteristicas || p.caracteristicas || {});
+        if (vars.length) conVariantes++;
+        if (JSON.stringify(vars) !== JSON.stringify(actual._variantes || [])) {
+          const nc = { ...actual }; if (vars.length) nc._variantes = vars; else delete nc._variantes;
+          c.caracteristicas = nc;
+        }
+      }
       if (Object.keys(c).length) {
         await db(`productos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(c) });
         hechos++; if (c.nombre && ejemplos.length < 5) ejemplos.push({ antes: p.nombre, ahora: c.nombre });
@@ -60,7 +71,7 @@ async function mejorarSEO({ desde = 0 } = {}) {
     }
   };
   await Promise.all(Array.from({ length: 3 }, trabajador));
-  return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, hechos, sinLeer, ejemplos };
+  return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, hechos, sinLeer, conVariantes, ejemplos };
 }
 
 // Catálogo centrado: ordena en joyas, juguetes, papelería y tecnología, y pasa a borrador lo que no encaja (vista previa o aplicar)

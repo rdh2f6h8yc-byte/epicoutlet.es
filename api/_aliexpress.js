@@ -153,7 +153,9 @@ async function producto(url) {
       id: s.sku_id, attr: s.sku_attr || s.id || '', precio: num(s.offer_sale_price) || num(s.sku_price), pvp: num(s.sku_price),
       stock: num(s.sku_available_stock != null ? s.sku_available_stock : s.ipm_sku_stock) || 0,
       desde, espana: ESPANA.test(String(desde).trim()) || /espa|spain/i.test(desde),
-      nombre: props.filter(p => !/ships? from|enviar desde|env[ií]o desde/i.test(p.n)).map(p => p.v).join(' / ')
+      nombre: props.filter(p => !/ships? from|enviar desde|env[ií]o desde/i.test(p.n)).map(p => p.v).join(' / '),
+      o: Object.fromEntries(props.filter(p => p.n && p.v && !/ships? from|enviar desde|env[ií]o desde|lugar de env/i.test(p.n)).map(p => [p.n, p.v])),
+      img: (comoLista(s.ae_sku_property_dtos).map(p => p.sku_image).find(Boolean) || '').replace(/^\/\//, 'https://').replace(/^http:/, 'https:')
     };
   }).filter(s => s.precio);
 
@@ -183,7 +185,8 @@ async function producto(url) {
     moneda: 'EUR', imagenes: fotos, descripcion: texto(base.detail || base.mobile_detail).slice(0, 6000), marca: /^(none|no brand|ninguno)$/i.test(marca) ? '' : marca,
     sku: [id, elegido.id].filter(Boolean).join(':'), caracteristicas, estado: 'Nuevo', disponible: (elegido.stock || 0) > 0,
     aliexpress: { product_id: id, sku_id: elegido.id || null, sku_attr: elegido.attr || '', desde_espana: !!elegido.espana, variantes: skus.length, stock: elegido.stock || 0,
-      skus: skus.map(s => ({ id: s.id, attr: s.attr, espana: s.espana, stock: s.stock, precio: s.precio })) }
+      skus: skus.map(s => ({ id: s.id, attr: s.attr, espana: s.espana, desde: s.desde, stock: s.stock, precio: s.precio, nombre: s.nombre, o: s.o, img: s.img, tasas: desdeUE(s, { desde: s.desde }) ? 0 : TASAS_FUERA_UE })),
+      envio: env ? env.precio : 0, base: elegido.id || null }
   };
 }
 

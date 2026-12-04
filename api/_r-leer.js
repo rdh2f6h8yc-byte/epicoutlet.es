@@ -18,6 +18,12 @@ module.exports = async (req, res) => {
         const d = await AE.producto(u);
         const c = SEO.mejoras({ nombre: d.nombre, descripcion: d.descripcion, caracteristicas: {}, marca: d.marca, estado: d.estado }, d);
         const cl = require('./_catalogo.js').clasificar({ nombre: d.nombre, categoria: '' });
+        try {   // variantes (color, talla…) con su precio, para que se importen con el producto
+          const { db } = require('./_srv.js');
+          const [ajf] = await db('ajustes?clave=eq.precios&select=valor');
+          const vars = require('./_variantes.js').construir(d, (ajf && ajf.valor) || {}, cl.categoria || '');
+          if (vars.length) d.caracteristicas = { ...(d.caracteristicas || {}), _variantes: vars };
+        } catch (e) {}
         return res.status(200).json({ ...d, nombreOriginal: d.nombre, nombre: c.nombre || d.nombre, descripcion: c.descripcion || d.descripcion,
           fueraDeTema: cl.accion === 'borrador' ? cl.motivo : null, categoriaSugerida: cl.categoria || null });
       }

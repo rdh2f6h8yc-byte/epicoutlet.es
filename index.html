@@ -471,6 +471,15 @@ html.navidad #nieve{display:block}
 html.navidad .felices{display:block}
 .felices{display:none;text-align:center;color:#FFE08A;font-size:14px;margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){#nieve{display:none!important}html.navidad header.site::after{animation:none}}
+.vopts{display:flex;flex-direction:column;gap:14px;margin:4px 0 18px}
+.vtit{font-size:14px;color:var(--ink2);margin-bottom:8px}
+.vchips{display:flex;flex-wrap:wrap;gap:8px}
+.vchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;max-width:100%}
+.vchip img{width:32px;height:32px;object-fit:cover;border-radius:8px}
+.vchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.vchip.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.vchip.agot{opacity:.45;text-decoration:line-through}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -489,7 +498,7 @@ html.navidad .felices{display:block}
       <form class="search" id="searchForm" role="search">
         <label for="q" class="sr">Buscar productos</label>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B6B73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Busca auriculares, relojes, gadgets…" autocomplete="off">
+        <input id="q" type="search" placeholder="Busca pulseras, juguetes, estuches…" autocomplete="off">
         <button type="submit">Buscar</button>
       </form>
       <div class="hact">
@@ -668,11 +677,30 @@ const store = {
   set(v) { this._mem = v; try { localStorage.setItem('eo_cart', JSON.stringify(v)); } catch (e) {} }
 };
 let cart = store.get();
+/* Variantes (color, talla…): cada línea del carrito es producto + variante */
+const lk = l => String(l.id) + (l.v ? '|' + l.v : '');
+function varDe(p, vid) { return p && p.vars && p.vars.length ? p.vars.find(v => v.id === String(vid)) || null : null; }
+function varPorDefecto(p) {
+  if (!p || !p.vars || !p.vars.length) return null;
+  const conStock = p.vars.filter(v => v.s > 0);
+  return (conStock.length ? conStock : p.vars).slice().sort((a, b) => a.d - b.d)[0];
+}
+function conVariante(p, v) {   // el producto tal y como es en esa variante (precio, stock, foto, nombre)
+  if (!p || !v) return p;
+  return { ...p, price: Math.round((p.price + v.d) * 100) / 100, old: p.old != null ? Math.round((p.old + v.d) * 100) / 100 : null,
+    stock: Math.min(p.stock, v.s || 0), vname: v.n, vid: v.id, images: v.img ? [v.img, ...(p.images || []).filter(u => u !== v.img)] : p.images };
+}
+function prodLinea(l) { const p = byId(l.id); if (!p) return null; if (p.vars && p.vars.length) { const v = varDe(p, l.v); return v ? conVariante(p, v) : null; } return p; }
 function cartCount() { return cart.reduce((a, i) => a + i.qty, 0); }
 function updateBadges() { document.querySelectorAll('[data-count]').forEach(b => b.textContent = cartCount()); }
-function addToCart(id, qty = 1) {
-  const p = byId(id); if (!p) return; const line = cart.find(i => String(i.id) === String(id));
-  if (line) line.qty = Math.min(p.stock, line.qty + qty); else cart.push({ id, qty: Math.min(p.stock, qty) });
+function addToCart(id, qty = 1, vid = null) {
+  const base = byId(id); if (!base) return;
+  if (base.vars && base.vars.length && !varDe(base, vid)) { navegar('/producto/' + base.id); return; }   // hay que elegir color/talla
+  const v = varDe(base, vid), p = v ? conVariante(base, v) : base;
+  if (!(p.stock > 0)) { toast('Esa opción está agotada'); return; }
+  const nueva = { id, qty: Math.min(p.stock, qty) }; if (v) nueva.v = v.id;
+  const line = cart.find(i => lk(i) === lk(nueva));
+  if (line) line.qty = Math.min(p.stock, line.qty + qty); else cart.push(nueva);
   store.set(cart); updateBadges();
   evento('add_to_cart', { currency: 'EUR', value: +(p.price * qty).toFixed(2), items: [itemGA(p, qty)] });
   avisoCarrito();
@@ -697,7 +725,7 @@ function card(p) {
       <a href="/producto/${p.id}" class="cname">${p.name}</a>
       <div class="price"><b>${eur(p.price)}</b>${oldTag(p)}</div>
       ${p.stock <= 3 ? `<div class="low">${quedan(p.stock)}</div>` : pct(p) > 0 ? `<div class="save">Ahorras ${eur(p.old - p.price)}</div>` : ''}
-      <button class="btn btn-dark" data-add="${p.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir</button>
+      ${p.vars && p.vars.length > 1 ? `<a class="btn btn-dark" href="/producto/${p.id}">Elegir opción</a>` : `<button class="btn btn-dark" data-add="${p.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir</button>`}
     </div></article>`;
 }
 
@@ -972,9 +1000,36 @@ function pageCat(key) {
 }
 
 /* Producto */
-const prodState = { view: 0, qty: 1, tab: 'desc' };
+const prodState = { view: 0, qty: 1, tab: 'desc', v: null };
+function selectorVariantes(p0, vsel) {
+  if (!vsel) return '';
+  const dims = [];
+  p0.vars.forEach(v => Object.keys(v.o).forEach(k => { if (!dims.includes(k)) dims.push(k); }));
+  return `<div class="vopts">${dims.map((k, i) => {
+    const vals = []; p0.vars.forEach(v => { if (v.o[k] != null && !vals.includes(v.o[k])) vals.push(v.o[k]); });
+    return `<div class="vgrupo"><div class="vtit">${k}: <strong>${vsel.o[k] || ''}</strong></div><div class="vchips">${vals.map((val, j) => {
+      const combo = { ...vsel.o, [k]: val };
+      const hay = p0.vars.some(v => Object.entries(combo).every(([a, b]) => v.o[a] === b) && v.s > 0);
+      const img = dims.length === 1 || i === 0 ? (p0.vars.find(v => v.o[k] === val && v.img) || {}).img : '';
+      return `<button type="button" class="vchip ${vsel.o[k] === val ? 'on' : ''} ${hay ? '' : 'agot'}" data-vd="${i}" data-vi="${j}" aria-pressed="${vsel.o[k] === val}" title="${val}${hay ? '' : ' (agotado)'}">${img ? `<img src="${img}" alt="" loading="lazy">` : ''}<span>${val}</span></button>`;
+    }).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+function elegirVariante(p0, i, j) {
+  const vsel = varDe(p0, prodState.v) || varPorDefecto(p0); if (!vsel) return;
+  const dims = []; p0.vars.forEach(v => Object.keys(v.o).forEach(k => { if (!dims.includes(k)) dims.push(k); }));
+  const k = dims[i]; const vals = []; p0.vars.forEach(v => { if (v.o[k] != null && !vals.includes(v.o[k])) vals.push(v.o[k]); });
+  const val = vals[j]; if (k == null || val == null) return;
+  const combo = { ...vsel.o, [k]: val };
+  const exacta = p0.vars.find(v => Object.entries(combo).every(([a, b]) => v.o[a] === b));
+  const otra = p0.vars.filter(v => v.o[k] === val).sort((a, b) => (b.s > 0) - (a.s > 0))[0];
+  const v = exacta || otra; if (!v) return;
+  prodState.v = v.id; prodState.view = 0; prodState.qty = 1;
+}
 function pageProduct(id) {
-  const p = byId(id); if (!p) return pageNotFound();
+  const p0 = byId(id); if (!p0) return pageNotFound();
+  const vsel = p0.vars && p0.vars.length ? (varDe(p0, prodState.v) || varPorDefecto(p0)) : null;
+  const p = vsel ? conVariante(p0, vsel) : p0;
   const c = CATS[p.cat], cd = CONDS[p.cond];
   const hasImg = p.images && p.images.length;
   const views = hasImg ? p.images.map((src, i) => [`Foto ${i + 1}`, '#fff']) : [['Vista frontal', c.bg], ['Perfil', '#F4F4F6'], ['Detalle', c.bg], ['Embalaje', '#F4F4F6']];
@@ -994,14 +1049,15 @@ function pageProduct(id) {
         <div class="price pprice"><b>${eur(p.price)}</b>${oldTag(p)}${pct(p) > 0 ? `<span class="save" style="font-size:15px">Ahorras ${eur(p.old - p.price)}</span>` : ''}</div>
         <div class="note">IVA incluido.${pct(p) > 0 ? ' El precio tachado es el PVP de referencia del producto.' : ''}</div>
         ${p.brand ? `<div class="note" style="margin-top:-14px">Marca: <strong style="color:var(--ink)">${p.brand}</strong></div>` : ''}
+        ${selectorVariantes(p0, vsel)}
         <div class="buy">
           <div class="qty" role="group" aria-label="Cantidad">
             <button data-q="-1" aria-label="Quitar uno">−</button><span aria-live="polite">${prodState.qty}</span><button data-q="1" aria-label="Añadir uno">+</button>
           </div>
-          <button class="btn btn-brand" data-addp="${p.id}">Añadir al carrito</button>
+          <button class="btn btn-brand" data-addp="${p.id}" data-v="${vsel ? vsel.id : ''}" ${p.stock > 0 ? '' : 'disabled'}>${p.stock > 0 ? 'Añadir al carrito' : 'Agotado'}</button>
           ${avisoNavidad('style="margin-top:12px"', p)}
         </div>
-        <button class="btn btn-dark btn-block" data-buynow="${p.id}" style="min-height:56px">Comprar ahora</button>
+        <button class="btn btn-dark btn-block" data-buynow="${p.id}" data-v="${vsel ? vsel.id : ''}" style="min-height:56px" ${p.stock > 0 ? '' : 'disabled'}>Comprar ahora</button>
         <div class="perks">
           <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span><strong>Recíbelo ${deliveryRange(p)}</strong> · ${plazo(p).local ? 'Envío desde almacén en la UE' : 'Envío internacional con seguimiento'}${enNavidad() && Date.now() < Date.parse(NAVIDAD.fin) ? (llegaNavidad(p) ? ' · 🎄 Llega antes de Navidad' : ' · Puede no llegar antes de Navidad') : ''}</span></div>
           <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span><strong>14 días</strong> para devolverlo</span></div>
@@ -1038,7 +1094,7 @@ function tokenAdmin() {
 let ENVIO = { precio: null, gratisDesde: null };
 function costeEnvio(sub) { if (ENVIO.precio == null) return null; return ENVIO.gratisDesde != null && sub >= ENVIO.gratisDesde ? 0 : ENVIO.precio; }
 function pageCart() {
-  const lines = cart.map(l => ({ ...l, p: byId(l.id) })).filter(l => l.p);
+  const lines = cart.map(l => ({ ...l, p: prodLinea(l) })).filter(l => l.p);
   const sub = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
   const cup = cupon && cupon !== 'PRUEBA' && cuponInfo && !(cuponInfo.minimo && sub < cuponInfo.minimo) ? cuponInfo : null;
   const desc = !cup ? 0 : cup.tipo === 'pct' ? Math.round(sub * cup.valor) / 100 : cup.tipo === 'eur' ? Math.min(cup.valor, sub) : 0;
@@ -1054,12 +1110,12 @@ function pageCart() {
         ${lines.map(l => { const c = CATS[l.p.cat]; return `<article class="citem">
           <a href="/producto/${l.p.id}" class="ph" style="background:${phBg(l.p)}">${media(l.p, 54, 1.3)}</a>
           <div class="info">${condTag(l.p.cond).replace('class="cond', 'style="align-self:flex-start" class="cond')}
-            <a href="/producto/${l.p.id}" class="cname" style="font-size:17px">${l.p.name}</a>
+            <a href="/producto/${l.p.id}" class="cname" style="font-size:17px">${l.p.name}</a>${l.p.vname ? `<span style="font-size:14px;color:var(--ink2)">${l.p.vname}</span>` : ''}
             <span style="font-size:14px;color:var(--muted)">${eur(l.p.price)} / ud. ${oldTag(l.p)}</span></div>
           <div style="display:flex;align-items:center;gap:14px">
-            <div class="qty" role="group" aria-label="Cantidad"><button data-cq="${l.id}" data-d="-1" aria-label="Quitar uno">−</button><span>${l.qty}</span><button data-cq="${l.id}" data-d="1" aria-label="Añadir uno">+</button></div>
+            <div class="qty" role="group" aria-label="Cantidad"><button data-cq="${lk(l)}" data-d="-1" aria-label="Quitar uno">−</button><span>${l.qty}</span><button data-cq="${lk(l)}" data-d="1" aria-label="Añadir uno">+</button></div>
             <div class="tot">${eur(l.p.price * l.qty)}</div>
-            <button class="del" data-del="${l.id}" aria-label="Eliminar ${l.p.name}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+            <button class="del" data-del="${lk(l)}" aria-label="Eliminar ${l.p.name}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
           </div></article>`; }).join('')}
       </section>
       <aside class="summary" aria-label="Resumen del pedido">
@@ -1457,20 +1513,22 @@ document.addEventListener('click', async e => {
 async function finalizarCompra() {
   if (pagando || !cart.length) return;
   pagando = true; checkoutMsg = ''; render(true);
-  evento('begin_checkout', { currency: 'EUR', items: cart.map(l => { const p = byId(l.id); return p ? itemGA(p, l.qty) : null; }).filter(Boolean) });
+  evento('begin_checkout', { currency: 'EUR', items: cart.map(l => { const p = prodLinea(l); return p ? itemGA(p, l.qty) : null; }).filter(Boolean) });
   try {
     const headers = { 'Content-Type': 'application/json' };
     if (cupon === 'PRUEBA') headers.Authorization = 'Bearer ' + tokenAdmin();
     else { const tc = await tokenCliente(); if (tc) headers.Authorization = 'Bearer ' + tc; }
-    const r = await fetch('/api/checkout', { method: 'POST', headers, body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty })), cupon: cupon || undefined }) });
+    const r = await fetch('/api/checkout', { method: 'POST', headers, body: JSON.stringify({ items: cart.map(l => ({ id: l.id, qty: l.qty, v: l.v || undefined })), cupon: cupon || undefined }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.url) { location.href = d.url; return; }
     if (r.status === 409 && Array.isArray(d.problemas)) {
       for (const pr of d.problemas) {
-        const l = cart.find(i => String(i.id) === String(pr.id));
+        const clave = String(pr.id) + (pr.v ? '|' + pr.v : '');
+        const l = cart.find(i => lk(i) === clave) || cart.find(i => String(i.id) === String(pr.id));
         if (!l) continue;
         if (pr.stock > 0) l.qty = pr.stock; else cart = cart.filter(i => i !== l);
-        const p = byId(pr.id); if (p) p.stock = pr.stock;
+        const p = byId(pr.id); const v = p && pr.v ? varDe(p, pr.v) : null;
+        if (v) v.s = pr.stock; else if (p) p.stock = pr.stock;
       }
       store.set(cart); updateBadges();
     }
@@ -1589,7 +1647,7 @@ function render(keepScroll) {
   else if (PAUSADO && ['coleccion', 'buscar', 'producto', 'carrito'].includes(parts[0])) { html = pagePausa(); }
   else if (parts[0] === 'coleccion') { active = parts[1] || 'todo'; html = pageCat(active); nav = 'cat'; }
   else if (parts[0] === 'buscar') { catState.q = new URLSearchParams(consulta).get('q') || ''; active = 'buscar'; html = pageCat('buscar'); nav = 'cat'; }
-  else if (parts[0] === 'producto') { const p = byId(parts[1]); if (h !== lastRoute) Object.assign(prodState, { view: 0, qty: 1, tab: 'desc' }); active = p ? p.cat : ''; html = pageProduct(parts[1]); nav = 'cat'; }
+  else if (parts[0] === 'producto') { const p = byId(parts[1]); if (h !== lastRoute) Object.assign(prodState, { view: 0, qty: 1, tab: 'desc', v: null }); active = p ? p.cat : ''; html = pageProduct(parts[1]); nav = 'cat'; }
   else if (parts[0] === 'carrito') { html = pageCart(); nav = 'cart'; }
   else if (parts[0] === 'info' && PAGES[parts[1]]) { html = pageInfo(parts[1]); nav = 'info'; }
   else if (parts[0] === 'cuenta') { html = pageAccount(); nav = 'acc'; }
@@ -1648,11 +1706,12 @@ document.addEventListener('click', e => {
   else if (d.range) { catState.range = d.range; render(true); }
   else if (d.view) { prodState.view = +d.view; render(true); }
   else if (d.tab) { prodState.tab = d.tab; render(true); }
-  else if (d.q) { const p = byId(decodeURIComponent(location.pathname.split('/')[2])); prodState.qty = Math.max(1, Math.min(p.stock, prodState.qty + +d.q)); render(true); }
-  else if (d.addp) { addToCart(d.addp, prodState.qty); }
-  else if (d.buynow) { addToCart(d.buynow, prodState.qty); navegar('/carrito'); }
-  else if (d.cq) { const l = cart.find(i => String(i.id) === d.cq); const p = byId(l.id); l.qty = Math.max(1, Math.min(p.stock, l.qty + +d.d)); store.set(cart); render(true); }
-  else if (d.del) { cart = cart.filter(i => String(i.id) !== d.del); store.set(cart); render(true); }
+  else if (d.vd != null && d.vi != null) { const p0 = byId(decodeURIComponent(location.pathname.split('/')[2])); if (p0) { elegirVariante(p0, +d.vd, +d.vi); render(true); } }
+  else if (d.q) { const p0 = byId(decodeURIComponent(location.pathname.split('/')[2])); const v = p0 && p0.vars && p0.vars.length ? (varDe(p0, prodState.v) || varPorDefecto(p0)) : null; const p = v ? conVariante(p0, v) : p0; prodState.qty = Math.max(1, Math.min(Math.max(1, p.stock), prodState.qty + +d.q)); render(true); }
+  else if (d.addp) { addToCart(d.addp, prodState.qty, d.v || null); }
+  else if (d.buynow) { addToCart(d.buynow, prodState.qty, d.v || null); navegar('/carrito'); }
+  else if (d.cq) { const l = cart.find(i => lk(i) === d.cq); const p = l && prodLinea(l); if (p) { l.qty = Math.max(1, Math.min(p.stock, l.qty + +d.d)); store.set(cart); } render(true); }
+  else if (d.del) { cart = cart.filter(i => lk(i) !== d.del); store.set(cart); render(true); }
   else if (t.id === 'checkout') { finalizarCompra(); }
   else if ('quitarcupon' in d) { cupon = ''; cuponInfo = null; couponMsg = ''; render(true); }
   else if (t.id === 'applyCoupon') {
@@ -1660,7 +1719,7 @@ document.addEventListener('click', e => {
     if (!v) couponMsg = 'Escribe un código de descuento.';
     else if (v === 'PRUEBA' && tokenAdmin()) { cupon = 'PRUEBA'; cuponInfo = null; couponMsg = 'Cupón de prueba aplicado: producto y envío gratis. Solo funciona con tu sesión del panel abierta.'; }
     else {
-      const sub = cart.reduce((a, l) => { const p = byId(l.id); return a + (p ? p.price * l.qty : 0); }, 0);
+      const sub = cart.reduce((a, l) => { const p = prodLinea(l); return a + (p ? p.price * l.qty : 0); }, 0);
       t.disabled = true;
       fetch(`/api/cupon?c=${encodeURIComponent(v)}&s=${sub.toFixed(2)}`).then(r => r.json()).then(j => {
         if (j.ok) { cupon = j.codigo; cuponInfo = j; couponMsg = `Cupón ${esc(j.codigo)} aplicado: ${esc(j.texto)}.`; }
@@ -1733,7 +1792,9 @@ async function cargarProductos() {
       top: x.top,
       isNew: Date.now() - new Date(x.creado).getTime() < mes,
       desc: esc(arreglar(x.descripcion || '')).replace(/\n/g, '<br>') || 'Sin descripción.',
-      specs: Object.fromEntries(Object.entries(x.caracteristicas || {}).map(([k, v]) => [esc(arreglar(k)), esc(arreglar(v))])),
+      specs: Object.fromEntries(Object.entries(x.caracteristicas || {}).filter(([k, v]) => !k.startsWith('_') && typeof v !== 'object').map(([k, v]) => [esc(arreglar(k)), esc(arreglar(v))])),
+      vars: (Array.isArray((x.caracteristicas || {})._variantes) ? x.caracteristicas._variantes : []).filter(v => v && v.id && v.o)
+        .map(v => ({ id: String(v.id), o: Object.fromEntries(Object.entries(v.o).map(([k, w]) => [esc(arreglar(k)), esc(arreglar(w))])), n: esc(arreglar(v.n || Object.values(v.o).join(' / '))), d: Number(v.d) || 0, s: Math.max(0, parseInt(v.s, 10) || 0), img: /^https:\/\//.test(v.img || '') ? esc(v.img) : '' })),
       images: (x.imagenes || []).filter(u => /^https:\/\//.test(u)).map(esc)
     }));
   } catch (e) {
