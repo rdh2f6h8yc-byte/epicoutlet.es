@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <script>try{if(new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',month:'numeric'}).format(new Date())==='12'||/[?&]navidad=1/.test(location.search))document.documentElement.classList.add('navidad')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="/config.js" as="script">
+<script>/* Los productos se piden en paralelo con el resto de la página (datos públicos) */try{window.EO_PRE=(function(){var u='https://ajvbndzdkikacliqzjot.supabase.co/rest/v1/',h={headers:{apikey:'sb_publishable_Vb1QnNSYwgtpGQ9Vx3s4WQ_pwrMhBHG'}};return{prod:fetch(u+'productos?publicado=eq.true&stock=gt.0&select=id,slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,caracteristicas,imagenes,top,creado&order=creado.desc,id&limit=1000&offset=0',h).then(function(r){if(!r.ok)throw r.status;return r.json()}),envio:fetch(u+'ajustes?clave=eq.envio&select=valor',h).then(function(r){return r.ok?r.json():[]})}})();window.EO_PRE.prod.catch(function(){});}catch(e){}</script>
 <!--SEO-->
 <title>EpicOutlet.es — Regalos originales, joyas, juguetes y papelería a buen precio</title>
 <meta name="description" content="Regalos originales a precios bajos: joyas y accesorios, juguetes, papelería bonita y gadgets. Envío a toda España con seguimiento, pago seguro y 14 días para devolver.">
@@ -648,7 +650,7 @@ function claveColeccion(nombre) {
 }
 // Imágenes optimizadas por Vercel (WebP y tamaño justo). Si fallara, se carga la original.
 const IMG_HOSTS = ['ajvbndzdkikacliqzjot.supabase.co', 'cdn.shopify.com'];
-const IMG_W = [384, 640, 1080];
+const IMG_W = [256, 384, 480, 640, 1080];
 let imgsPrioridad = 0;
 function imgOpt(url, w) {
   try { const u = new URL(url); if (u.protocol !== 'https:' || !IMG_HOSTS.includes(u.hostname) || !/epicoutlet\.es$/.test(location.hostname)) return null; }
@@ -732,11 +734,13 @@ function card(p) {
 /* Menú de categorías */
 /* Flechas en las filas que no caben en pantalla */
 function prepararFlechas() {
-  document.querySelectorAll('.desliza').forEach(w => {
-    const c = w.querySelector('.desliza-c'); if (!c) return;
-    const act = () => {
-      w.classList.toggle('hay-izq', c.scrollLeft > 4);
-      w.classList.toggle('hay-der', c.scrollLeft + c.clientWidth < c.scrollWidth - 4);
+  const filas = [...document.querySelectorAll('.desliza')].map(w => ({ w, c: w.querySelector('.desliza-c') })).filter(x => x.c);
+  const medidas = filas.map(({ c }) => [c.scrollLeft, c.clientWidth, c.scrollWidth]);   // todas las lecturas juntas…
+  filas.forEach(({ w, c }, i) => {
+    const act = m => {
+      const [l, cw, sw] = m || [c.scrollLeft, c.clientWidth, c.scrollWidth];
+      w.classList.toggle('hay-izq', l > 4);
+      w.classList.toggle('hay-der', l + cw < sw - 4);
     };
     if (!w._listo) {
       c.addEventListener('scroll', () => { w.classList.add('tocado'); act(); }, { passive: true });
@@ -744,7 +748,7 @@ function prepararFlechas() {
       w.querySelector('.fl.izq').onclick = () => c.scrollBy({ left: -c.clientWidth * 0.7, behavior: 'smooth' });
       w._listo = true;
     }
-    act();
+    act(medidas[i]);   // …y luego las escrituras
   });
 }
 window.addEventListener('resize', () => requestAnimationFrame(prepararFlechas));
@@ -1026,6 +1030,16 @@ function elegirVariante(p0, i, j) {
   const v = exacta || otra; if (!v) return;
   prodState.v = v.id; prodState.view = 0; prodState.qty = 1;
 }
+const descPedidas = new Set();
+function cargarDescripcion(p) {   // la descripción de cada producto se pide solo cuando se abre (la tienda carga más rápido)
+  if (!p || p.desc != null || descPedidas.has(p.id)) return;
+  descPedidas.add(p.id);
+  const C = typeof EO_CONFIG !== 'undefined' ? EO_CONFIG : null; if (!C) return;
+  fetch(`${C.supabaseUrl}/rest/v1/productos?slug=eq.${encodeURIComponent(p.id)}&select=descripcion`, { headers: { apikey: C.supabaseKey } })
+    .then(r => r.ok ? r.json() : []).then(a => { p.desc = esc(arreglar((a[0] || {}).descripcion || '')).replace(/\n/g, '<br>') || 'Sin descripción.'; })
+    .catch(() => { p.desc = 'Sin descripción.'; })
+    .finally(() => { if (decodeURIComponent(location.pathname.split('/')[2] || '') === p.id) render(true); });
+}
 function pageProduct(id) {
   const p0 = byId(id); if (!p0) return pageNotFound();
   const vsel = p0.vars && p0.vars.length ? (varDe(p0, prodState.v) || varPorDefecto(p0)) : null;
@@ -1068,7 +1082,7 @@ function pageProduct(id) {
             ${[['desc', 'Descripción'], ['specs', 'Características'], ['ship', 'Envío y devoluciones']].map(([k, n]) => `<button role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${n}</button>`).join('')}
           </div>
           <div class="tabp" role="tabpanel">
-            ${tab === 'desc' ? `<p style="margin:0">${p.desc}</p><p style="margin:10px 0 0"><strong>Estado:</strong> ${cd.text}</p>` : ''}
+            ${tab === 'desc' ? `<p style="margin:0">${p.desc != null ? p.desc : (cargarDescripcion(p0), 'Cargando descripción…')}</p><p style="margin:10px 0 0"><strong>Estado:</strong> ${cd.text}</p>` : ''}
             ${tab === 'specs' ? (Object.keys(p.specs || {}).length ? `<dl>${Object.entries(p.specs).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : 'Sin características adicionales.') : ''}
             ${tab === 'ship' ? `Este producto ${plazo(p).local ? 'se envía desde un almacén en la Unión Europea' : 'se envía desde un almacén internacional'}: entrega estimada en ${plazo(p).min}–${plazo(p).max} días laborables, con número de seguimiento. Verás el precio del envío antes de pagar. Tienes 14 días desde la entrega para devolver el producto. <a href="/info/envios" class="link" style="font-size:15px">Política de envíos</a> · <a href="/info/devoluciones" class="link" style="font-size:15px">Devoluciones</a>` : ''}
           </div>
@@ -1661,7 +1675,7 @@ function render(keepScroll) {
   if (h !== lastRoute && !keepScroll) window.scrollTo(0, 0);
   if (h !== lastRoute) { checkoutMsg = false; couponMsg = ''; }
   lastRoute = h;
-  requestAnimationFrame(prepararFlechas);
+  requestAnimationFrame(() => setTimeout(prepararFlechas, 0));   // después de pintar: sin recalcular el diseño a la fuerza
   actualizarSEO(parts, active, nav);
   vistaGA();
 }
@@ -1768,14 +1782,19 @@ async function cargarProductos() {
     return;
   }
   try {
-    const campos = 'id,slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,descripcion,caracteristicas,imagenes,top,creado';
-    fetch(`${C.supabaseUrl}/rest/v1/ajustes?clave=eq.envio&select=valor`, { headers: { apikey: C.supabaseKey } })
-      .then(r => r.ok ? r.json() : []).then(a => { const v = (a[0] || {}).valor; if (v && v.precio != null) { ENVIO = { precio: Number(v.precio) || 0, gratisDesde: v.gratisDesde != null && v.gratisDesde !== '' ? Number(v.gratisDesde) : null }; if (/carrito/.test(location.pathname)) render(true); } }).catch(() => {});
+    const campos = 'id,slug,nombre,categoria,estado,marca,precio,precio_anterior,stock,caracteristicas,imagenes,top,creado';   // la descripción se pide al abrir cada producto
+    const PRE = window.EO_PRE && C.supabaseUrl.indexOf('ajvbndzdkikacliqzjot') > 0 ? window.EO_PRE : null;
+    (PRE ? PRE.envio : fetch(`${C.supabaseUrl}/rest/v1/ajustes?clave=eq.envio&select=valor`, { headers: { apikey: C.supabaseKey } }).then(r => r.ok ? r.json() : [])).then(a => { const v = (a[0] || {}).valor; if (v && v.precio != null) { ENVIO = { precio: Number(v.precio) || 0, gratisDesde: v.gratisDesde != null && v.gratisDesde !== '' ? Number(v.gratisDesde) : null }; if (/carrito/.test(location.pathname)) render(true); } }).catch(() => {});
     const rows = [];   // Supabase da como máximo 1000 por consulta: se piden de 1000 en 1000
     for (let off = 0; off < 50000; off += 1000) {
-      const r = await fetch(`${C.supabaseUrl}/rest/v1/productos?publicado=eq.true&stock=gt.0&select=${campos}&order=creado.desc,id&limit=1000&offset=${off}`, { headers: { apikey: C.supabaseKey } });
-      if (!r.ok) { if (!off) throw new Error(r.status); break; }
-      const parte = await r.json(); rows.push(...parte); if (parte.length < 1000) break;
+      let parte;
+      if (!off && PRE) parte = await PRE.prod.catch(() => null);
+      if (!parte) {
+        const r = await fetch(`${C.supabaseUrl}/rest/v1/productos?publicado=eq.true&stock=gt.0&select=${campos}&order=creado.desc,id&limit=1000&offset=${off}`, { headers: { apikey: C.supabaseKey } });
+        if (!r.ok) { if (!off) throw new Error(r.status); break; }
+        parte = await r.json();
+      }
+      rows.push(...parte); if (parte.length < 1000) break;
     }
     const mes = 30 * 864e5;
     DESDE_BD = true;
@@ -1791,7 +1810,7 @@ async function cargarProductos() {
       stock: x.stock,
       top: x.top,
       isNew: Date.now() - new Date(x.creado).getTime() < mes,
-      desc: esc(arreglar(x.descripcion || '')).replace(/\n/g, '<br>') || 'Sin descripción.',
+      desc: x.descripcion != null ? (esc(arreglar(x.descripcion)).replace(/\n/g, '<br>') || 'Sin descripción.') : null,
       specs: Object.fromEntries(Object.entries(x.caracteristicas || {}).filter(([k, v]) => !k.startsWith('_') && typeof v !== 'object').map(([k, v]) => [esc(arreglar(k)), esc(arreglar(v))])),
       vars: (Array.isArray((x.caracteristicas || {})._variantes) ? x.caracteristicas._variantes : []).filter(v => v && v.id && v.o)
         .map(v => ({ id: String(v.id), o: Object.fromEntries(Object.entries(v.o).map(([k, w]) => [esc(arreglar(k)), esc(arreglar(w))])), n: esc(arreglar(v.n || Object.values(v.o).join(' / '))), d: Number(v.d) || 0, s: Math.max(0, parseInt(v.s, 10) || 0), img: /^https:\/\//.test(v.img || '') ? esc(v.img) : '' })),

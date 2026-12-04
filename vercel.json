@@ -149,15 +149,27 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=86400"
+        }
+      ]
     }
   ],
   "images": {
     "sizes": [
+      256,
       384,
+      480,
       640,
       1080
     ],
     "formats": [
+      "image/avif",
       "image/webp"
     ],
     "minimumCacheTTL": 2592000,
