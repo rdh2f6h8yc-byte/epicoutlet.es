@@ -73,7 +73,7 @@ ${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>${plazo(p.car
 <channel>
 <title>EpicOutlet.es</title>
 <link>${SITIO}/</link>
-<description>Productos de EpicOutlet.es: tecnología, gadgets y regalos</description>
+<description>Productos de EpicOutlet.es: regalos originales, joyas, juguetes y papelería</description>
 ${items.join('\n')}
 </channel>
 </rss>`);
