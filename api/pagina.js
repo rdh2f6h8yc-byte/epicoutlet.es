@@ -10,14 +10,14 @@ const SITIO = (CFG.sitioUrl || '').replace(/\/$/, '');
 let PLANTILLA = null;
 const plantilla = () => PLANTILLA || (PLANTILLA = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'));
 
-const COLECCIONES_BASE = { relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
-const ESPECIALES = { todo: 'Todos los productos', novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', 'regalos-tech': 'Regalos tech de Navidad' };
+const COLECCIONES_BASE = { joyas: 'Joyas y accesorios', juguetes: 'Juguetes y juegos', papeleria: 'Papelería', relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
+const ESPECIALES = { todo: 'Todos los productos', novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', 'regalos-tech': 'Regalos de Navidad' };
 // mismo criterio que la portada (index.html → esRegaloTech)
 const REGALO_SI = /auricular|laptop|notebook|all-in-one|omnibook|surface|cascos|headset|altavoz|barra de sonido|smartwatch|reloj inteligente|tablet|ipad|consola|nintendo|playstation|\bps5\b|xbox|mando|gamepad|rat[oó]n|teclado|webcam|c[aá]mara|gopro|\bdron|port[aá]til|macbook|chromebook|monitor|silla gaming|micr[oó]fono|kindle|power ?bank|bater[ií]a externa|cargador inal|proyector|smart ?tv|airpods|iphone|m[oó]vil|smartphone|patinete|gafas vr|chromecast|fire tv/i;
 const REGALO_NO = /cargador(?! inal)|bater[ií]a(?! externa)|mantel|essential wired|cable|adaptador|separador|procesador|memoria ram|ddr\d|placa base|fuente de alimentaci|disipador|ventilador|pasta t[eé]rmica|repuesto|recambio|tornillo|bisagra|picotazo|golpead|ara[ñn]azo|p[ií]xel en pantalla|sin teclado|sin s ?pen|bater[ií]a \d+ ?%?|teclado (?:portugu|ingl|franc|alem|ital)|layout uk|us intl|qwerty portugu|malet[ií]n|mochila|funda|bolsa|tote bag|base de refrigeraci|soporte|router|\bperros?\b|\bgatos?\b|mascota|arenero|juguete|for business/i;
-const esRegalo = p => ['tecnologia', 'navidad'].includes(claveCol(p.categoria || '')) && REGALO_SI.test(p.nombre || '') && !REGALO_NO.test(p.nombre || '') && Number(p.precio) >= 10 && Number(p.precio) <= 1500;
+const esRegalo = p => ['joyas', 'juguetes', 'papeleria'].includes(p.categoria) ? Number(p.precio) >= 8 && Number(p.precio) <= 150 : ['tecnologia', 'navidad'].includes(claveCol(p.categoria || '')) && REGALO_SI.test(p.nombre || '') && !REGALO_NO.test(p.nombre || '') && Number(p.precio) >= 10 && Number(p.precio) <= 1500;
 const INFO = {
-  historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: tecnología, gadgets y regalos a buen precio, con envío a toda España.'],
+  historia: ['Nuestra historia', 'Dos hermanos y una idea sencilla: regalos originales a buen precio (joyas, juguetes, papelería y gadgets), con envío a toda España.'],
   contacto: ['Contacto', 'Escríbenos sobre pedidos, productos, envíos o devoluciones. Te respondemos de lunes a viernes de 9:00 a 17:00.'],
   faq: ['Preguntas frecuentes', 'Respuestas sobre el estado de los productos, plazos de envío, devoluciones en 14 días y formas de pago.'],
   envios: ['Política de envíos', 'Enviamos a toda España con seguimiento: 3–7 días laborables desde almacenes de la UE y 8–15 desde almacenes internacionales. Consulta precios, seguimiento y qué hacer si el paquete llega dañado.'],
@@ -170,7 +170,7 @@ function paginaInfo(clave) {
 
 function paginaPrivada(ruta) {
   const t = { carrito: 'Carrito', cuenta: 'Mi cuenta', gracias: '¡Gracias por tu compra!', buscar: 'Buscar' }[ruta] || 'EpicOutlet.es';
-  return montar({ titulo: `${t} | EpicOutlet.es`, descripcion: 'EpicOutlet.es — tecnología, gadgets y regalos a buen precio.', url: `${SITIO}/${ruta}`, robots: 'noindex, follow' });
+  return montar({ titulo: `${t} | EpicOutlet.es`, descripcion: 'EpicOutlet.es — regalos originales, joyas, juguetes y papelería a buen precio.', url: `${SITIO}/${ruta}`, robots: 'noindex, follow' });
 }
 
 function noEncontrado(t, d) {

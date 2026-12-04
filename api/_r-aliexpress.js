@@ -63,6 +63,27 @@ async function mejorarSEO({ desde = 0 } = {}) {
   return { ok: true, total: lista.length, desde, siguiente: i < lista.length ? i : null, hechos, sinLeer, ejemplos };
 }
 
+// Catálogo centrado: ordena en joyas, juguetes, papelería y tecnología, y pasa a borrador lo que no encaja (vista previa o aplicar)
+async function centrarCatalogo({ aplicar = false } = {}) {
+  const { todas } = require('./_srv.js');
+  const { clasificar } = require('./_catalogo.js');
+  const prods = await todas('productos?publicado=eq.true&select=id,nombre,categoria&order=id');
+  const borrador = [], mover = {}, motivos = {};
+  for (const p of prods) {
+    const c = clasificar(p);
+    if (c.accion === 'borrador') { borrador.push({ id: p.id, nombre: p.nombre, motivo: c.motivo }); motivos[c.motivo] = (motivos[c.motivo] || 0) + 1; }
+    else if (c.categoria && c.categoria !== p.categoria) (mover[c.categoria] = mover[c.categoria] || []).push(p.id);
+  }
+  const quedan = {};
+  for (const p of prods) { const c = clasificar(p); if (c.accion !== 'borrador') quedan[c.categoria || p.categoria] = (quedan[c.categoria || p.categoria] || 0) + 1; }
+  if (aplicar) {
+    const ids = borrador.map(x => x.id);
+    for (let k = 0; k < ids.length; k += 150) await db(`productos?id=in.(${ids.slice(k, k + 150).join(',')})`, { method: 'PATCH', body: JSON.stringify({ publicado: false }) });
+    for (const [cat, lista] of Object.entries(mover)) for (let k = 0; k < lista.length; k += 150) await db(`productos?id=in.(${lista.slice(k, k + 150).join(',')})`, { method: 'PATCH', body: JSON.stringify({ categoria: cat }) });
+  }
+  return { ok: true, aplicado: aplicar, total: prods.length, aBorrador: borrador.length, motivos, quedan, ejemplos: borrador.slice(0, 40) };
+}
+
 // Precio de venta con tus ajustes (margen, IVA, redondeo): el mismo cálculo que el importador
 function precioCon(aj, coste, cat) {
   const c = Number(coste); if (!(c > 0)) return null;
@@ -157,6 +178,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, quitados: n });
     }
     if (op === 'comprobar' && req.method === 'POST') return res.status(200).json(await comprobarProductos({ desde: parseInt(cuerpo(req).desde, 10) || 0 }));
+    if (op === 'centrar' && req.method === 'POST') return res.status(200).json(await centrarCatalogo({ aplicar: cuerpo(req).aplicar === true }));
     if (op === 'seo' && req.method === 'POST') return res.status(200).json(await mejorarSEO({ desde: parseInt(cuerpo(req).desde, 10) || 0 }));
     if (op === 'aplicar' && req.method === 'POST') return res.status(200).json(await aplicar(cuerpo(req)));
     if (op === 'top' && req.method === 'POST') return res.status(200).json(await marcarTop(Math.min(30, Math.max(4, parseInt(cuerpo(req).n, 10) || 12))));

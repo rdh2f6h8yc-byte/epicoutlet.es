@@ -111,7 +111,7 @@ ol.steps li{margin-bottom:8px}
 /* ===========================================================
    Panel de EpicOutlet.es
    =========================================================== */
-const CATS_BASE = { relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
+const CATS_BASE = { joyas: 'Joyas y accesorios', juguetes: 'Juguetes y juegos', papeleria: 'Papelería', relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
 /* Colecciones: las de siempre + las que ya tienen tus productos + las que crees al importar */
 let CATS_NUEVAS = [];
 function cats() {
@@ -378,7 +378,7 @@ function pintarLista() {
       <div><h1 style="font-size:26px">Productos</h1><div class="small">${PRODS.length - nRet} en total · ${nPub} a la venta${nAgo ? ` · <a href="#" id="verAgo" style="font-weight:700">${nAgo} ocultos</a>` : ''}${nRet ? ` · <a href="#" id="verRet">${nRet} retirados</a>` : ''}</div></div>
       <button class="btn b-brand" id="nuevo">+ Nuevo</button>
     </div>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-line" id="seoAE">✨ Mejorar títulos y descripciones (SEO)</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn b-line" id="topAE">⭐ Poner en «Top ventas» los más vendidos en AliExpress</button><button class="btn b-ghost" id="sinTachAE">Quitar precios tachados de AliExpress</button><button class="btn b-dark" id="centrarAE">🎯 Centrar catálogo</button><button class="btn b-line" id="seoAE">✨ Mejorar títulos y descripciones (SEO)</button><button class="btn b-dark" id="compAE">🔎 Comprobar productos de AliExpress</button></div>
     <div id="compRes"></div>
     ${CFG.catalogoPausado ? '<div class="msg err" style="margin-bottom:14px">⏸️ <strong>Tienda en pausa.</strong> Ningún producto se muestra a los clientes, no se pueden hacer pedidos y no se revisa ni se importa nada del proveedor. Los productos siguen aquí, sin borrar. Los pedidos que ya tienes se gestionan como siempre.</div>' : tarjetaSync()}
     ${AJ._guardado ? '' : '<div class="msg info" style="margin-bottom:14px">Pon tu margen de beneficio en <a href="#" id="irAjustes" style="font-weight:700">Ajustes</a> y los productos que importes llegarán ya con su precio de venta.</div>'}
@@ -406,6 +406,7 @@ function pintarLista() {
   if ($('#verAgo')) $('#verAgo').onclick = e => { e.preventDefault(); filtro = 'ago'; pintarLista(); };
   if ($('#compAE')) $('#compAE').onclick = () => comprobarAE();
   if ($('#seoAE')) $('#seoAE').onclick = () => mejorarSEO();
+  if ($('#centrarAE')) $('#centrarAE').onclick = () => centrarCatalogo();
   if (COMP) pintarComprobacion();
   if ($('#sinTachAE')) $('#sinTachAE').onclick = async () => {
     if (!confirm('El «precio original» de AliExpress suele estar inflado y en España el precio tachado tiene que ser el más bajo que hayas tenido en los últimos 30 días. ¿Quito el precio tachado de todos los productos de AliExpress?')) return;
@@ -439,6 +440,27 @@ function pintarLista() {
 /* ---------- Importar ---------- */
 /* ---------- AliExpress (API oficial de dropshipping) ---------- */
 let COMP = null;
+const NOMBRE_CAT = { joyas: 'Joyas y accesorios', juguetes: 'Juguetes y juegos', papeleria: 'Papelería', tecnologia: 'Tecnología' };
+async function centrarCatalogo(aplicar = false) {
+  const box = $('#compRes'); if (!box) return;
+  box.innerHTML = `<div class="msg info" style="margin-bottom:12px">${aplicar ? 'Aplicando…' : 'Revisando el catálogo…'}</div>`;
+  try {
+    const r = await fetch('/api/admin?a=aliexpress&op=centrar', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ aplicar }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || 'No se ha podido revisar el catálogo');
+    const q = Object.entries(d.quedan).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(NOMBRE_CAT[k] || k)}: <strong>${n}</strong>`).join(' · ');
+    const m = Object.entries(d.motivos).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ');
+    box.innerHTML = `<div class="msg ${aplicar ? 'ok' : 'info'}" style="margin-bottom:12px">
+      ${aplicar ? `<strong>Hecho.</strong> ${d.aBorrador} productos pasados a borrador (no se borra nada; puedes volver a publicarlos).` : `<strong>Vista previa.</strong> De ${d.total} productos publicados, <strong>${d.aBorrador}</strong> pasarían a borrador.`}
+      <div class="small" style="margin-top:8px">Quedan en la tienda: ${q}</div>
+      <div class="small" style="margin-top:6px">Motivos: ${m}</div>
+      ${aplicar ? '' : `<details style="margin-top:8px"><summary class="small">Ver ejemplos</summary>${d.ejemplos.map(e => `<div class="small">• ${esc(String(e.nombre).slice(0, 80))} — <em>${esc(e.motivo)}</em></div>`).join('')}</details>
+      <button class="btn b-dark" id="centrarSi" style="margin-top:10px">Aplicar cambios</button>`}
+    </div>`;
+    if ($('#centrarSi')) $('#centrarSi').onclick = () => centrarCatalogo(true);
+    if (aplicar && typeof cargar === 'function') cargar();
+  } catch (e) { box.innerHTML = `<div class="msg err" style="margin-bottom:12px">${esc(e.message)}</div>`; }
+}
 async function mejorarSEO() {
   const box = $('#compRes'), b = $('#seoAE'); if (!box) return;
   if (!confirm('Se acortarán los títulos largos de AliExpress y se añadirán descripción y características a los productos que no las tienen. ¿Seguir?')) return;
@@ -1061,7 +1083,10 @@ function desdeFila(p) {
 }
 function adivinarCategoria(t) {
   t = (t || '').toLowerCase();
-  const reglas = [[/reloj|watch|smartwatch/, 'relojes'], [/perro|gato|mascota|pet\b|dog|cat\b|arenero|correa para/, 'mascotas'], [/beb[eé]|niñ|infantil|juguete|peluche|toy|baby/, 'bebe'],
+  const reglas = [[/bol[ií]grafo|l[aá]pi(z|ces)|estuche|cuaderno|libreta|notas adhesivas|papeler[ií]a|rotulador|pluma estilogr|agenda|pegatina/, 'papeleria'],
+    [/collar|pendiente|anillo|pulsera|gargantilla|broche|llavero|colgante|joyer[ií]a|aretes|horquilla|diadema/, 'joyas'],
+    [/juguete|juego de mesa|rompecabezas|puzzle|peluche|montessori|squishy|fidget|antiestr[eé]s|maqueta/, 'juguetes'],
+    [/reloj|watch|smartwatch/, 'relojes'], [/perro|gato|mascota|pet\b|dog|cat\b|arenero|correa para/, 'mascotas'], [/beb[eé]|niñ|infantil|juguete|peluche|toy|baby/, 'bebe'],
     [/ram\b|ssd|usb|hdmi|auricular|cargador|m[oó]vil|smartphone|tablet|port[aá]til|ordenador|pc\b|altavoz|bluetooth|gaming|teclado|rat[oó]n|impresora|monitor|router|wifi|disco duro|pendrive|webcam|micr[oó]fono|fuente de alimentaci|tarjeta gr|procesador|adaptador|cable |hub\b|power ?bank|bater[ií]a externa|consola|smartwatch|tinta|t[oó]ner/, 'tecnologia'],
     [/crema|perfume|desodorante|champ[uú]|maquillaje|cosm[eé]t|afeitad|belleza|sérum|serum/, 'belleza'],
     [/deport|fitness|bicicleta|ciclismo|ski|snowboard|running|yoga|pesa|mancuerna|isot[oó]nic/, 'deporte']];
@@ -1252,8 +1277,9 @@ async function importarUno(p) {
   if (LOTE.ae && d.aliexpress) {   // AliExpress: se salta lo que no conviene importar
     if (o.soloEspana && !d.aliexpress.desde_espana) { const e = new Error('se envía desde China'); e.saltar = true; throw e; }
     if (d.disponible === false) { const e = new Error('sin stock'); e.saltar = true; throw e; }
+    if (d.fueraDeTema) { const e = new Error(d.fueraDeTema.toLowerCase()); e.saltar = true; throw e; }
   }
-  const cat = catLote(p), precio = precioSugerido(d.precio, cat);
+  const cat = LOTE.opt.cat === 'auto' && d.categoriaSugerida ? d.categoriaSugerida : catLote(p), precio = precioSugerido(d.precio, cat);
   if (!precio) throw new Error('el proveedor no muestra precio');
   const slug = `${slugify(d.nombre)}-${Math.random().toString(36).slice(2, 6)}`;
   const fotos = [];

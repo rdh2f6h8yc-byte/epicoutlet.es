@@ -5,13 +5,13 @@
 <script>try{if(new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',month:'numeric'}).format(new Date())==='12'||/[?&]navidad=1/.test(location.search))document.documentElement.classList.add('navidad')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--SEO-->
-<title>EpicOutlet.es — Tecnología, gadgets y regalos a buen precio</title>
-<meta name="description" content="Tecnología, gadgets, accesorios y regalos a precios bajos. Envío a toda España con seguimiento, pago seguro y 14 días para devolver.">
+<title>EpicOutlet.es — Regalos originales, joyas, juguetes y papelería a buen precio</title>
+<meta name="description" content="Regalos originales a precios bajos: joyas y accesorios, juguetes, papelería bonita y gadgets. Envío a toda España con seguimiento, pago seguro y 14 días para devolver.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://www.epicoutlet.es/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EpicOutlet.es — Lo bueno, a buen precio">
-<meta property="og:description" content="Tecnología, gadgets y regalos a precios bajos. Envío a toda España con seguimiento y 14 días de devolución.">
+<meta property="og:description" content="Regalos originales a precios bajos: joyas, juguetes, papelería y gadgets. Envío a toda España con seguimiento y 14 días de devolución.">
 <meta property="og:url" content="https://www.epicoutlet.es/">
 <meta property="og:image" content="https://www.epicoutlet.es/img/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -515,7 +515,7 @@ html.navidad .felices{display:block}
     <div class="fgrid">
       <div>
         <div class="logo" style="color:#fff;font-size:26px">Epic<b>Outlet</b><small style="color:#A9A9B1">.es</small></div>
-        <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Tecnología, gadgets y regalos a precios bajos, con algo nuevo cada semana. Envío a toda España y 14 días para devolver.</p>
+        <p style="font-size:14px;line-height:1.6;margin:14px 0 0">Regalos originales a precios bajos: joyas, juguetes, papelería y gadgets, con algo nuevo cada semana. Envío a toda España y 14 días para devolver.</p>
         <p style="font-size:14px;line-height:1.7;margin:10px 0 0">📞 <a href="tel:+34623916122" style="display:inline;padding:0">623 916 122</a><br>✉️ <a href="mailto:contacto@epicoutlet.es" style="display:inline;padding:0">contacto@epicoutlet.es</a></p>
       </div>
       <div><h2 class="fh">Tienda</h2><a href="/coleccion/novedades">Novedades</a><a href="/coleccion/top">Top ventas</a><a href="/coleccion/todo">Todos los productos</a><a href="/info/historia">Nuestra historia</a></div>
@@ -560,6 +560,9 @@ html.navidad .felices{display:block}
    puede cargar desde una base de datos o un archivo JSON.
    =========================================================== */
 const CATS = {
+  joyas:     { name: 'Joyas y accesorios', bg: '#F6ECEF', icon: 'M6 3h12l3 6-9 12L3 9l3-6ZM3 9h18M12 21 8 9l4-6 4 6-4 12' },
+  juguetes:  { name: 'Juguetes y juegos',  bg: '#FBEFE3', icon: 'M4 8h16v12H4zM2 8h20M12 8v12M12 8c-2-4-6-4-6-1s6 1 6 1Zm0 0c2-4 6-4 6-1s-6 1-6 1Z' },
+  papeleria: { name: 'Papelería',          bg: '#EEF3EA', icon: 'M4 20l4-1L19 8l-3-3L5 16l-1 4ZM14 7l3 3' },
   relojes:   { name: 'Relojes',         bg: '#E8EEF6', icon: 'M9 3h6l1 4M9 3 8 7m0 10 1 4h6l1-4M12 9v3l2 1M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z' },
   hogar:     { name: 'Hogar',           bg: '#EEF3EA', icon: 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5' },
   bebe:      { name: 'Bebé y juguetes', bg: '#FBEFE3', icon: 'M8 6a2 2 0 1 0-3 3M16 6a2 2 0 1 1 3 3M12 20a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 12h.01M14 12h.01M10 16c1 1 3 1 4 0' },
@@ -762,12 +765,14 @@ function diasParaLimite() { return Math.max(0, Math.ceil((NAVIDAD.limite - Date.
 const REGALO_SI = /auricular|laptop|notebook|all-in-one|omnibook|surface|cascos|headset|altavoz|barra de sonido|smartwatch|reloj inteligente|tablet|ipad|consola|nintendo|playstation|\bps5\b|xbox|mando|gamepad|rat[oó]n|teclado|webcam|c[aá]mara|gopro|\bdron|port[aá]til|macbook|chromebook|monitor|silla gaming|micr[oó]fono|kindle|power ?bank|bater[ií]a externa|cargador inal|proyector|smart ?tv|airpods|iphone|m[oó]vil|smartphone|patinete|gafas vr|chromecast|fire tv/i;
 const REGALO_NO = /cargador(?! inal)|bater[ií]a(?! externa)|mantel|essential wired|cable|adaptador|separador|procesador|memoria ram|ddr\d|placa base|fuente de alimentaci|disipador|ventilador|pasta t[eé]rmica|repuesto|recambio|tornillo|bisagra|picotazo|golpead|ara[ñn]azo|p[ií]xel en pantalla|sin teclado|sin s ?pen|bater[ií]a \d+ ?%?|teclado (?:portugu|ingl|franc|alem|ital)|layout uk|us intl|qwerty portugu|malet[ií]n|mochila|funda|bolsa|tote bag|base de refrigeraci|soporte|router|\bperros?\b|\bgatos?\b|mascota|arenero|juguete|for business/i;
 function esRegaloTech(p) {
+  if (['joyas', 'juguetes', 'papeleria'].includes(p.cat)) return p.price >= 8 && p.price <= 150;
   if (p.cat !== 'tecnologia' && p.cat !== 'navidad') return false;
   const n = p.rawName || p.name;
   return REGALO_SI.test(n) && !REGALO_NO.test(n) && p.price >= 10 && p.price <= 1500;
 }
 function regalosTech() {
-  return PRODUCTS.filter(esRegaloTech).sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || (b.price >= 20) - (a.price >= 20) || pct(b) - pct(a));
+  const llega = p => enNavidad() && llegaNavidad(p) ? 1 : 0;
+  return PRODUCTS.filter(esRegaloTech).sort((a, b) => llega(b) - llega(a) || (b.top ? 1 : 0) - (a.top ? 1 : 0) || (b.price >= 15) - (a.price >= 15) || pct(b) - pct(a));
 }
 function avisoNavidad(extra = '', p = null) {
   if (!enNavidad() || !p) return '';
@@ -784,7 +789,7 @@ function bloqueRegalos() {
       <div class="xmas-top">
         <div>
           <span class="pill" style="background:rgba(255,255,255,.14);color:#fff">Regalos de Navidad</span>
-          <h2 id="xmasT">Regalos tech a buen precio</h2>
+          <h2 id="xmasT">Regalos originales a buen precio</h2>
           <p class="xmas-lim">📦 En cada producto te decimos si llega antes de Navidad</p><p class="xmas-sub">Los que se envían desde almacenes en la Unión Europea llegan en 3–7 días laborables; los internacionales tardan más.</p>
         </div>
         <a href="/coleccion/regalos-tech" class="btn" style="background:#fff;color:var(--ink)">Ver todos los regalos</a>
@@ -826,9 +831,9 @@ function pageHome() {
         ${document.documentElement.classList.contains('navidad')
           ? `<span class="pill">🎄 Especial Navidad</span>
         <h1>Regalos que gustan,<br>a buen precio.</h1>`
-          : `<span class="pill">Tecnología y gadgets</span>
+          : `<span class="pill">Regalos originales</span>
         <h1>Lo bueno,<br>a buen precio.</h1>`}
-        <p>Tecnología, gadgets, accesorios y regalos elegidos uno a uno, a precios bajos. Envío a toda España, pago seguro y 14 días para devolver.</p>
+        <p>Joyas y accesorios, juguetes, papelería bonita y gadgets elegidos uno a uno, a precios bajos. Envío a toda España, pago seguro y 14 días para devolver.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <a href="/coleccion/todo" class="btn btn-brand">Ver ofertas</a>
           <a href="#como" class="btn btn-line" data-scroll>Cómo funciona</a>
@@ -883,7 +888,7 @@ function pageHome() {
   <div class="wrap">
     <section class="blk" style="padding-top:56px">
       <div class="promo">
-        <div style="max-width:640px"><h2>Todo el catálogo</h2><p>Tecnología, gadgets y accesorios a precios bajos. Cada semana, productos nuevos.</p></div>
+        <div style="max-width:640px"><h2>Todo el catálogo</h2><p>Joyas y accesorios, juguetes, papelería bonita y gadgets a precios bajos. Cada semana, productos nuevos.</p></div>
         <a href="/coleccion/todo" class="btn btn-dark">Ver todos los productos</a>
       </div>
     </section>
@@ -928,7 +933,7 @@ function catList(key) {
   return list;
 }
 function catTitle(key) {
-  return { novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', 'regalos-tech': 'Regalos tech de Navidad', todo: 'Todos los productos', buscar: `Resultados para “${catState.q}”` }[key] || CATS[key]?.name || 'Productos';
+  return { novedades: 'Novedades', top: 'Top ventas', liquidaciones: 'Liquidaciones', 'regalos-tech': 'Regalos de Navidad', todo: 'Todos los productos', buscar: `Resultados para “${catState.q}”` }[key] || CATS[key]?.name || 'Productos';
 }
 function pageCat(key) {
   const base = catList(key);
@@ -1122,7 +1127,7 @@ function llegaNavidad(p) { const q = plazo(p); return addWorkdays(new Date(), q.
 const PAGES = {
   historia: { title: 'Nuestra historia', html: `
     <p class="lead"><strong>Todo empezó con las ganas de dos hermanos de hacer las cosas un poco diferente.</strong></p>
-    <p>Queríamos una tienda con productos para <strong>todos los bolsillos</strong>: tecnología, gadgets, accesorios y regalos útiles, a precios que no te hagan pensártelo dos veces.</p>
+    <p>Queríamos una tienda con productos para <strong>todos los bolsillos</strong>: joyas y accesorios, juguetes, papelería bonita y gadgets, a precios que no te hagan pensártelo dos veces.</p>
     <p>Así nació EpicOutlet. Buscamos y probamos productos que nos gustan, los elegimos uno a uno y los ponemos a un <strong>precio justo</strong>, con envío a toda España.</p>
     <p>Nuestra oferta cambia constantemente. A veces encontrarás lo que buscabas y otras descubrirás algo en lo que ni siquiera habías pensado.</p>
     <p>Y si algo no va bien, estamos aquí: <strong>te respondemos personalmente</strong> y tienes 14 días para devolver tu compra.</p>
@@ -1210,14 +1215,14 @@ const PAGES = {
       <div><span class="k">Correo</span>${mail}</div>
       <div><span class="k">Sitio web</span>epicoutlet.es</div>
     </div>
-    <h2>Objeto</h2><p>EpicOutlet es una tienda online que vende productos nuevos de tecnología, gadgets, accesorios y regalos, con envío a toda España.</p>
+    <h2>Objeto</h2><p>EpicOutlet es una tienda online que vende regalos originales: joyas y accesorios, juguetes, papelería y gadgets, con envío a toda España.</p>
     <h2>Uso del sitio web</h2><p>Puedes usar este sitio para consultar productos, informarte y hacer pedidos. Eres responsable de que los datos que nos facilitas sean correctos. No está permitido usar el sitio de forma que pueda afectar a su funcionamiento o perjudicar a la tienda o a otros usuarios.</p>
     <h2>Propiedad intelectual</h2><p>Los contenidos de este sitio (textos, imágenes, elementos gráficos, logotipo y diseño) están protegidos por la legislación de propiedad intelectual. No se permite reproducirlos, copiarlos ni usarlos sin permiso de su titular.</p>
     <h2>Responsabilidad</h2><p>Trabajamos para que la información del sitio sea correcta y esté actualizada, pero no podemos garantizar que no haya errores puntuales. Si encuentras alguno, avísanos en ${mail}.</p>` },
 
   terminos: { title: 'Términos y condiciones', html: `
     <p class="lead">Al usar epicoutlet.es y hacer un pedido aceptas estos términos y condiciones. Te recomendamos leerlos antes de comprar.</p>
-    <h2>1. Sobre EpicOutlet</h2><p>EpicOutlet es una tienda online de productos nuevos de tecnología, gadgets, accesorios y regalos. Los datos del titular están en el <a href="/info/aviso-legal" class="link" style="font-size:inherit">aviso legal</a>. Contacto: ${mail}.</p>
+    <h2>1. Sobre EpicOutlet</h2><p>EpicOutlet es una tienda online de regalos originales: joyas y accesorios, juguetes, papelería y gadgets. Los datos del titular están en el <a href="/info/aviso-legal" class="link" style="font-size:inherit">aviso legal</a>. Contacto: ${mail}.</p>
     <h2>2. Uso del sitio</h2><p>Puedes usar el sitio para consultar productos, informarte y hacer pedidos. Eres responsable de que los datos que facilitas sean correctos. No está permitido usar el sitio de forma que afecte a su funcionamiento o perjudique a la tienda o a otros usuarios.</p>
     <h2>3. Productos e información</h2><p>Nos esforzamos para que las descripciones e imágenes sean lo más exactas posible. Los productos son nuevos y se envían desde nuestros proveedores; las imágenes pueden variar ligeramente en color o embalaje respecto al producto real. La disponibilidad está limitada al stock existente.</p>
     <h2>4. Precios</h2><p>Los precios están en <strong>euros e incluyen el IVA</strong>. Son los vigentes en el momento de hacer el pedido. Podemos cambiar precios y ofertas sin previo aviso, pero eso no afecta a los pedidos ya confirmados, salvo en los casos que prevé la ley.</p>

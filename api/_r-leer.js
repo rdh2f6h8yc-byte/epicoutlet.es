@@ -17,7 +17,9 @@ module.exports = async (req, res) => {
       if (AE.idDeUrl(u) || /^(a|s\.click)\./i.test(u.hostname)) {   // ficha: título corto y descripción útil desde el principio
         const d = await AE.producto(u);
         const c = SEO.mejoras({ nombre: d.nombre, descripcion: d.descripcion, caracteristicas: {}, marca: d.marca, estado: d.estado }, d);
-        return res.status(200).json({ ...d, nombreOriginal: d.nombre, nombre: c.nombre || d.nombre, descripcion: c.descripcion || d.descripcion });
+        const cl = require('./_catalogo.js').clasificar({ nombre: d.nombre, categoria: '' });
+        return res.status(200).json({ ...d, nombreOriginal: d.nombre, nombre: c.nombre || d.nombre, descripcion: c.descripcion || d.descripcion,
+          fueraDeTema: cl.accion === 'borrador' ? cl.motivo : null, categoriaSugerida: cl.categoria || null });
       }
       const l = await AE.lista(u);
       l.productos = (l.productos || []).map(x => ({ ...x, nombreOriginal: x.nombre, nombre: SEO.tituloCorto(x.nombre) }));

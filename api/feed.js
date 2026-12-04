@@ -8,7 +8,9 @@ const xml = t => String(t == null ? '' : t).replace(/[\u0000-\u0008\u000B\u000C\
 const precio = n => Number(n).toFixed(2) + ' EUR';
 // Estados de la tienda → condición de Google
 const CONDICION = { 'Nuevo': 'new', 'Liquidación': 'new', 'Caja abierta': 'used', 'Reprecintado': 'refurbished' };
-const CATS = { relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
+// Categoría de Google (taxonomía oficial): joyería 188, juguetes y juegos 1239, material de oficina 922, electrónica 222
+const GPC = { joyas: 188, juguetes: 1239, papeleria: 922, tecnologia: 222 };
+const CATS = { joyas: 'Joyas y accesorios', juguetes: 'Juguetes y juegos', papeleria: 'Papelería', relojes: 'Relojes', hogar: 'Hogar', bebe: 'Bebé y juguetes', mascotas: 'Mascotas', deporte: 'Deporte', tecnologia: 'Tecnología', belleza: 'Belleza' };
 const NOTA = { 'Caja abierta': 'Producto con caja abierta o embalaje deteriorado, revisado y en perfecto funcionamiento.', 'Reprecintado': 'Producto reprecintado, revisado y en perfecto funcionamiento.' };
 
 function gtinDe(c) {
@@ -59,7 +61,7 @@ ${imgs.slice(1, 11).map(u => `<g:additional_image_link>${xml(u)}</g:additional_i
 <g:condition>${CONDICION[p.estado] || 'new'}</g:condition>
 ${p.marca ? `<g:brand>${xml(p.marca)}</g:brand>` : ''}
 ${gtin ? `<g:gtin>${gtin}</g:gtin>` : '<g:identifier_exists>no</g:identifier_exists>'}
-<g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Otros')}</g:product_type>
+<g:product_type>${xml(CATS[p.categoria] || p.categoria || 'Otros')}</g:product_type>${GPC[p.categoria] ? `<g:google_product_category>${GPC[p.categoria]}</g:google_product_category>` : ''}
 ${coste != null ? `<g:shipping><g:country>ES</g:country><g:service>${plazo(p.caracteristicas).local ? 'Estándar' : 'Internacional con seguimiento'}</g:service><g:price>${precio(coste)}</g:price><g:min_transit_time>${plazo(p.caracteristicas).min}</g:min_transit_time><g:max_transit_time>${plazo(p.caracteristicas).max}</g:max_transit_time></g:shipping>` : ''}
 </item>`.replace(/\n\n+/g, '\n');
   });
