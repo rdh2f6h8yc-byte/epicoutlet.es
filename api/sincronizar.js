@@ -157,7 +157,10 @@ module.exports = async (req, res) => {
   // AliExpress limita las consultas diarias de la API: sus productos se revisan una vez al día (las demás vueltas, no).
   // Al pagar se sigue comprobando cada producto en directo.
   if (S.ronda.conAE == null) S.ronda.conAE = !S.aeRevisado || Date.now() - new Date(S.aeRevisado).getTime() > 20 * 3600e3 || S.manual;
-  const lista = S.ronda.conAE ? listaTodos : listaTodos.filter(x => !/aliexpress\./i.test(x.origen_url || ''));
+  // Productos de outlet-pc: no se comprueban en la revisión automática (ni disponibilidad ni precio); se gestionan a mano
+  const SIN_REVISAR = /(^|\/\/|\.)outlet-pc\./i;
+  const revisables = listaTodos.filter(x => !SIN_REVISAR.test(x.origen_url || ''));
+  const lista = S.ronda.conAE ? revisables : revisables.filter(x => !/aliexpress\./i.test(x.origen_url || ''));
   const R = S.ronda;
   R.retiradosYa = R.retiradosYa || 0; R.agotados = R.agotados || []; R.pendientes = R.pendientes || [];
   let i = S.cursor || 0;
